@@ -74,11 +74,32 @@
   function repliques(m) {
     const out = [];
     [['i', m.intro || []], ['o', m.outro || []]].forEach(([phase, beats]) => beats.forEach((b, k) => {
+      if (b.selon) { b.dit.forEach((r, j) => { if (r) out.push({ id: m.id + '-' + phase + '-' + k + '-' + j, qui: r[0], texte: r[1] }); }); return; }
       if (b.options) b.options.forEach((o, j) => out.push({ id: m.id + '-c-' + j, qui: o.r[0], texte: o.r[1] }));
       else out.push({ id: m.id + '-' + phase + '-' + k, qui: b[0], texte: b[1] });
     }));
     return out;
   }
 
-  X.partie = { creer, jouer, etoiles, etat, xp, grade, bilan, repliques };
+  /**
+   * Une réplique { selon: mission, dit: [variante par option] } rappelle une décision passée.
+   * Rend [qui, texte, rang de la variante], ou null si la décision n'a pas été prise ou ne laisse pas de trace.
+   */
+  function variante(b, choix) {
+    const j = (choix || {})[b.selon];
+    const r = j === undefined ? null : b.dit[j];
+    return r ? [r[0], r[1], j] : null;
+  }
+  /** Option choisie dans une mission, ou null. */
+  function option(m, choix) {
+    const b = [...(m.intro || []), ...(m.outro || [])].find((x) => x.options);
+    return (b && b.options[(choix || {})[m.id]]) || null;
+  }
+
+  /** Avance ou retard donné par les décisions : celle de la mission, et celle dont elle hérite (`herite`). */
+  function elan(missions, m, choix, cle) {
+    return [m, missions.find((x) => x.id === m.herite)].reduce((s, x) => { const o = x && option(x, choix); return s + ((o && o.fx && o.fx[cle]) || 0); }, 0);
+  }
+
+  X.partie = { variante, option, elan, creer, jouer, etoiles, etat, xp, grade, bilan, repliques };
 })(typeof window !== 'undefined' ? window : globalThis);

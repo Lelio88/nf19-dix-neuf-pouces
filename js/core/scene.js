@@ -2,7 +2,8 @@
  * scene.js — Joue une scène : un décor, un personnage qui parle, des décisions à prendre.
  *
  * jouer(vue, { mission, phase, fin }) : les répliques sont celles de js/data/campagne.js,
- * sous la forme ['qui', 'texte'] ou { question, options: [{ t, fx, r: ['qui', 'texte'] }] }.
+ * sous la forme ['qui', 'texte'], { question, options: [{ t, fx, r: ['qui', 'texte'] }] } ou
+ * { selon: mission, dit: [['qui', 'texte']…] }, une réplique qui dépend d'une décision passée.
  * Le texte s'écrit au rythme de la voix ; un premier appui l'affiche en entier, le suivant avance.
  * Invariant : le texte complet est toujours dans la page pour les lecteurs d'écran.
  */
@@ -85,8 +86,13 @@
       const b = beats[i];
       if (!b) { sortir(); return; }
       if (b.options) { decider(b); return; }
+      if (b.selon) {
+        const v = X.partie.variante(b, X.store.state.camp.choix);
+        if (v) parler(v[0], v[1], mission.id + '-' + phase + '-' + i + '-' + v[2], avancer); else avancer();
+        return;
+      }
       parler(b[0], b[1], mission.id + '-' + phase + '-' + i, avancer);
-      if (beats[i + 1] && !beats[i + 1].options) X.sons.preparer(mission.id + '-' + phase + '-' + (i + 1));
+      if (Array.isArray(beats[i + 1])) X.sons.preparer(mission.id + '-' + phase + '-' + (i + 1));
     }
     /** Passer une scène ne fait pas sauter une décision : elle compte pour la fin de l'histoire. */
     function sortir() {

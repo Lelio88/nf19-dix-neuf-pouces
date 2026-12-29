@@ -12,13 +12,17 @@
   const RANG = { ratee: 0, neuve: 1, fragile: 2, acquise: 3 };
   const PIQUES = ["Murphy : « Vraiment ? Vous en jureriez ? »", "Murphy : « Celle-ci, tout le monde la rate. »", "Murphy : « Prenez votre temps. Le serveur chauffe. »", "Murphy : « Une petite question de rien du tout. »", "Murphy : « Je parie sur l'erreur. »", "Murphy : « L'intuition est mauvaise conseillère. »"];
   let tour = -1;
+  const { h } = NF.util;
+  const elan = (m) => NF.partie.elan(NF.campagne.missions, m, S.state.camp.choix, 'alim');
   NF.monde = {
     questions: (ch) => S.of(ch).map((q) => ({ id: q.id, q: q.q, code: q.code, c: q.c, right: NF.bareme.rightOnes(q), multi: !!q.ok, why: q.why })),
     connue: (q) => RANG[S.level(q.id)],
     apprendre: (q, verdict, conf) => S.answer(q.id, verdict, conf),
-    fiche: (ch) => { const c = NF.cours.find((x) => x.id === ch); S.update((s) => { s.read[ch] = true; }); return NF.util.h('article', { class: 'dossier fam-' + c.fam }, NF.ui.blocks(c.blocks)); },
+    fiche: (ch) => { const c = NF.cours.find((x) => x.id === ch); S.update((s) => { s.read[ch] = true; }); return h('article', { class: 'dossier fam-' + c.fam }, NF.ui.blocks(c.blocks)); },
     mise: true,
-    depart: (m) => ({ alim: m.chrono ? 8 : 6 }),
+    depart: (m) => ({ alim: (m.chrono ? 8 : 6) + elan(m) }),
+    effet: (fx) => h('p', { class: 'effets' }, h('span', { class: 'effet' }, fx.alim ? 'Alimentations au départ : ' + (fx.alim > 0 ? '+1' : '−1') : 'Ni avantage ni pénalité')),
+    prepa: (m) => { const n = elan(m); const quoi = Math.abs(n) > 1 ? ' alimentations' : ' alimentation'; return n ? 'Tes décisions te suivent : ' + (n > 0 ? 'tu pars avec ' + n + quoi + ' de plus.' : 'il te manque ' + -n + quoi + ' au départ.') : null; },
     jauges: { alim: ['Alimentation', 'Alimentation : −N.', "Trois justes d'affilée : une alimentation réparée."] },
     allie: 'ines',
     timbre: { onde: 'square', ton: 0.75, coup: 'eclair' },

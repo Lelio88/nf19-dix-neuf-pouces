@@ -10,7 +10,7 @@ Le final est un QCM à points négatifs avec une feuille A4 autorisée ; tout le
 | Rubrique | Contenu |
 | :--- | :--- |
 | Accueil | Une baie de serveurs : un chapitre par unité, une diode par question, et la prochaine étape conseillée |
-| Campagne | « La nuit de Murphy » : 30 missions scénarisées et doublées pour remettre une salle serveur en route. On mise 1 ou 2 à chaque réponse, comme face aux points négatifs |
+| Campagne | « La nuit de Murphy » : 30 missions scénarisées et doublées pour remettre une salle serveur en route. On mise 1 ou 2 à chaque réponse, comme face aux points négatifs. Des défis s'ajoutent aux questions, et certaines décisions changent la suite |
 | Cours | 18 chapitres courts, avec les pièges |
 | Questions | 280 questions expliquées. On dit si l'on est sûr ; les erreurs reviennent |
 | Calculs | 12 exercices à valeurs aléatoires : umask, CIDR, politiques IAM, erreurs ORA, unités DynamoDB, factures |
@@ -48,5 +48,7 @@ node tools/gen-voix.mjs
 ```
 
 Un mot mal prononcé se corrige dans `_lexique` (`tools/voix.json`) : la graphie part à la synthèse, le texte affiché ne change pas.
+
+Les défis (ligne fautive, étapes à remettre dans l'ordre, tri, matrice) sont dans `js/data/defis.js`, deux par chapitre ; leurs règles sont décrites en tête de `js/engines/defis.js`.
 
 Les tests vérifient les moteurs de calcul, la forme des questions, les liens, les règles et l'histoire du jeu, et que la bonne réponse ne se devine pas à sa longueur.

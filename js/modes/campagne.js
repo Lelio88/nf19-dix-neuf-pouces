@@ -2,7 +2,7 @@
  * modes/campagne.js — Le jeu : carte des missions, dossier à lire, épreuve, récompense.
  *
  * Une mission passe par : scène, dossier (le cours), épreuve, scène, récompense. L'épreuve est
- *   - 'duel'    : questions des chapitres `ch`, contre un adversaire (chronométrée si `chrono`) ;
+ *   - 'duel'    : questions et défis des chapitres `ch`, contre un adversaire (chronométrée si `chrono`) ;
  *   - 'atelier' : un exercice existant, joué dans la mission, validé dès que score() >= besoin ;
  *   - 'lien'    : une page à part (sujet blanc), validée au retour de la même façon.
  *
@@ -24,6 +24,9 @@
   const A = X.arene;
   const CHRONO = 45;
   const CHRONO_LONG = 70;
+  const CHRONO_DEFI = 100;
+  /** Défis par épreuve : les autres places reviennent aux questions. */
+  const DEFIS = { duel: 2, boss: 4 };
   const PAUSE = 'duel-' + C.titre;
   const camp = () => S.state.camp;
   const faites = () => camp().faites || {};
@@ -34,6 +37,9 @@
   const actes = (m) => C.actes.find((a) => a.id === m.acte);
   const courante = () => C.missions[P.etat(C.missions, faites()).indexOf('ouverte')] || null;
   const stars = (n) => h('span', { class: 'etoiles', role: 'img', 'aria-label': pluriel(n, 'étoile') + ' sur 3' }, [1, 2, 3].map((k) => h('i', { class: k <= n ? 'on' : '' }, '★')));
+
+  /** Tout ce qu'une épreuve peut demander : les questions du cours, puis les défis. */
+  const vivier = (m) => [...m.ch.flatMap((ch) => W.questions(ch)), ...m.ch.flatMap(X.defis.liste)];
 
   /** Où en est-on dans la mission ouverte : gardé en mémoire, pour survivre aux pages qui se rechargent. */
   let cours = { id: null, phase: 'i' };
@@ -48,7 +54,7 @@
   function reprise(m) {
     const d = pause.lire();
     if (!d || d.id !== m.id || !d.etat || d.etat.fini) return null;
-    const par = Object.fromEntries(m.ch.flatMap((ch) => W.questions(ch)).map((q) => [q.id, q]));
+    const par = Object.fromEntries(vivier(m).map((q) => [q.id, q]));
     return d.etat.ids.every((id) => par[id]) ? { ...d, qs: d.etat.ids.map((id) => par[id]), ratees: d.ratees.map((id) => par[id]).filter(Boolean) } : null;
   }
 
@@ -93,7 +99,7 @@
   function carte(vue) {
     cours = { id: null, phase: 'i' };
     const etats = P.etat(C.missions, faites());
-    append(vue, [affiche(), C.actes.map((a) => {
+    append(vue, [affiche(), courante() ? null : fin(), C.actes.map((a) => {
       const liste = C.missions.filter((m) => m.acte === a.id);
       const fait = liste.filter((m) => faites()[m.id]).length;
       return h('section', { class: 'acte a-' + a.id }, h('header', null, h('h2', null, a.titre), p(a.lieu), h('span', { class: 'acte-n' }, fait + '/' + liste.length)),
@@ -101,15 +107,20 @@
     }), tresor(), reglages()]);
   }
 
+  /** L'histoire finie, son dernier mot reste sur la carte. */
+  const fin = () => (W.epilogue ? h('section', { class: 'fin-histoire' }, W.epilogue()) : null);
+
   function tresor() {
     const objets = C.missions.filter((m) => m.prix && faites()[m.id]);
     return objets.length ? h('section', { class: 'tresor' }, h('h2', null, C.tresor), h('ul', null, objets.map((m) => h('li', null, h('strong', null, m.prix[0]), h('span', { html: rich(m.prix[1]) }))))) : null;
   }
 
   /* --- Dossier --- */
+  /** Ce que les décisions déjà prises changent à cette épreuve, si le site en tient compte. */
+  const prepa = (m) => { const mot = W.prepa && W.prepa(m); return mot ? h('p', { class: 'prepa' }, mot) : null; };
   function dossier(vue, m) {
     const pret = () => btn("C'est parti", () => aller(m, 'e'), true);
-    append(vue, [h('div', { class: 'j-page' }, bandeau(m, 'Dossier à lire'), h('div', { class: 'j-actions' }, pret(), h('span', { class: 'j-petit' }, "Lis d'abord : tu n'y auras plus accès pendant l'épreuve.")),
+    append(vue, [h('div', { class: 'j-page' }, bandeau(m, 'Dossier à lire'), h('div', { class: 'j-actions' }, pret(), h('span', { class: 'j-petit' }, "Lis d'abord : tu n'y auras plus accès pendant l'épreuve.")), prepa(m),
       m.ch.map((ch) => W.fiche(ch)), h('div', { class: 'j-actions j-bas' }, pret()))]);
   }
 
@@ -119,7 +130,8 @@
   function tirer(m) {
     const tous = m.ch.flatMap((ch) => W.questions(ch));
     const neufs = melange(tous).sort((a, b) => W.connue(a) - W.connue(b));
-    return melange(neufs.slice(0, Math.min(m.n || 8, tous.length)));
+    const defis = X.defis.piocher(m.ch, m.chrono ? DEFIS.boss : DEFIS.duel, melange);
+    return X.defis.glisser(melange(neufs.slice(0, Math.min((m.n || 8) - defis.length, tous.length))), defis);
   }
 
   /** Bandeau de l'épreuve : posé une fois, puis mis à jour, pour que les barres glissent. */
@@ -147,7 +159,10 @@
     return { el: h('div', { class: 'hud' }, h('div', { class: 'hud-moi' }, miennes.map((x) => x.el)), lui), poser, lui, jauge: (k) => (miennes.find((x) => x.k === k) || miennes[0]).el };
   }
 
-  function proposer(q, regler) {
+  /** Rend de quoi répondre : { el, aide, montrer }. `regler` reçoit la réponse au fil des gestes. */
+  const proposer = (q, regler) => (q.f ? X.defi.proposer(q, regler) : choix(q, regler));
+
+  function choix(q, regler) {
     const ordre = melange(q.c.map((_, i) => i));
     let pris = [];
     const bs = ordre.map((i, k) => h('button', { type: 'button', class: 'rep', 'aria-pressed': 'false', onclick: () => {
@@ -156,13 +171,14 @@
       regler(pris);
     } }, h('kbd', { 'aria-hidden': 'true' }, String(k + 1)), h('span', { html: rich(q.mono ? '`' + q.c[i] + '`' : q.c[i]) })));
     return {
-      el: h('div', { class: 'reps' }, bs), boutons: bs,
+      el: h('div', { class: 'reps' }, bs),
       /** Joker : retire deux mauvaises réponses. */
-      aide: () => { melange(ordre.map((i, k) => k).filter((k) => !q.right.includes(ordre[k]))).slice(0, Math.max(1, q.c.length - 2 - (q.multi ? 1 : 0))).forEach((k) => { bs[k].disabled = true; bs[k].classList.add('barre'); pris = pris.filter((x) => x !== ordre[k]); bs[k].setAttribute('aria-pressed', 'false'); }); regler(pris); },
+      aide: q.c.length < 3 ? null : () => { melange(ordre.map((i, k) => k).filter((k) => !q.right.includes(ordre[k]))).slice(0, Math.max(1, q.c.length - 2 - (q.multi ? 1 : 0))).forEach((k) => { bs[k].disabled = true; bs[k].classList.add('barre'); pris = pris.filter((x) => x !== ordre[k]); bs[k].setAttribute('aria-pressed', 'false'); }); regler(pris); },
       montrer: () => bs.forEach((b, k) => { const bon = q.right.includes(ordre[k]); b.disabled = true; if (bon) b.classList.add('bonne'); else if (pris.includes(ordre[k])) b.classList.add('mauvaise'); }),
     };
   }
-  const juste = (q, pris) => pris.length === q.right.length && q.right.every((i) => pris.includes(i));
+  const juste = (q, pris) => (q.f ? X.defis.juste(q, pris) : pris.length === q.right.length && q.right.every((i) => pris.includes(i)));
+  const solution = (q) => (q.f ? X.defis.solution(q) : q.right.map((i) => (q.mono ? '`' + q.c[i] + '`' : q.c[i])).join(' ; ') + '.');
 
   function duel(vue, m) {
     const suivi = reprise(m);
@@ -195,13 +211,13 @@
         : [btn(W.valider || 'Répondre', () => go(juste(q, pris) ? 'juste' : 'faux', 1, 'sur'), true)];
       const prop = proposer(q, (x) => { pris = x; valider.forEach((b) => { b.disabled = !x.length; }); });
       valider.forEach((b) => { b.disabled = true; });
-      const jk = joker && q.c.length > 2 ? btn(W.joker, () => { joker = false; jk.remove(); prop.aide(); }) : null;
+      const jk = joker && prop.aide ? btn(W.joker, () => { joker = false; jk.remove(); prop.aide(); }) : null;
       append(zone, [valider, etat.file.length > 1 ? btn('Passer', passer) : null, jk]);
       const temps = m.chrono && !camp().libre ? h('div', { class: 'chrono', role: 'timer', 'aria-label': 'Temps pour répondre' }, h('i')) : null;
       geant.dire(mot || (premier ? (enRage() && W.rage) || W.pique() : W.retour));
-      scene.replaceChildren(temps || '', h('section', { class: 'carte-q', 'aria-label': 'Question' }, h('p', { class: 'enonce', tabindex: '-1', html: rich(q.q) }), q.code ? X.util.code(q.code, 'js') : null, q.multi ? h('p', { class: 'j-petit' }, 'Plusieurs bonnes réponses : il les faut toutes.') : null, prop.el, zone));
+      scene.replaceChildren(temps || '', h('section', { class: 'carte-q', 'aria-label': q.f ? 'Défi' : 'Question' }, q.f ? h('p', { class: 'defi-nom' }, X.defis.FORMES[q.f].nom) : null, h('p', { class: 'enonce', tabindex: '-1', html: rich(q.q) }), q.code ? X.util.code(q.code, 'js') : null, q.multi ? h('p', { class: 'j-petit' }, 'Plusieurs bonnes réponses : il les faut toutes.') : null, q.f ? h('p', { class: 'j-petit' }, X.defis.FORMES[q.f].aide) : null, prop.el, zone));
       mot = null;
-      if (temps) compter(temps, q.code || q.multi ? CHRONO_LONG : CHRONO, () => go('faux', 1, null));
+      if (temps) compter(temps, q.f ? CHRONO_DEFI : q.code || q.multi ? CHRONO_LONG : CHRONO, () => go('faux', 1, null));
       scene.querySelector('.enonce').focus({ preventScroll: true });
       cadrer();
     }
@@ -237,7 +253,7 @@
     }
 
     function juger(q, verdict, mise, conf, premier, prop, zone) {
-      if (premier) W.apprendre(q, verdict, conf);
+      if (premier && !q.f) W.apprendre(q, verdict, conf);
       if (verdict !== 'juste' && !ratees.includes(q)) ratees.push(q);
       const avant = etat;
       const calmeAvant = !enRage();
@@ -248,7 +264,7 @@
       const titre = verdict === 'juste' ? (etat.serie >= 3 ? W.serie(etat.serie) : 'Juste') : 'Faux';
       const suite = btn(etat.fini ? 'Voir le résultat' : 'Continuer', () => (etat.fini ? fin() : tour()), true);
       const bilan = verdict === 'faux' ? W.jauges[etat.perdue][1].replace('N', String(mise)) : etat.bonus ? W.jauges[etat.bonus][2] : '';
-      zone.replaceWith(h('div', { class: 'arret v-' + verdict, role: 'status' }, h('strong', null, titre), verdict === 'juste' ? null : p('Réponse : ' + q.right.map((i) => (q.mono ? '`' + q.c[i] + '`' : q.c[i])).join(' ; ') + '.'), p(q.why), bilan ? h('p', { class: 'j-petit' }, bilan) : null, h('div', { class: 'j-actions' }, suite)));
+      zone.replaceWith(h('div', { class: 'arret v-' + verdict, role: 'status' }, h('strong', null, titre), q.f ? (q.f === 'ligne' ? p(solution(q)) : null) : verdict === 'juste' ? null : p('Réponse : ' + solution(q)), p(q.why), bilan ? h('p', { class: 'j-petit' }, bilan) : null, h('div', { class: 'j-actions' }, suite)));
       suite.focus({ preventScroll: true });
       suite.scrollIntoView({ block: 'nearest' });
     }
@@ -266,8 +282,8 @@
         return;
       }
       X.sons.jouer(etat.serie >= 3 ? 'serie' : 'juste', etat.serie);
-      if (etat.xp > avant.xp) A.flotter(carteQ.querySelector('.rep.bonne') || carteQ, '+' + (etat.xp - avant.xp), 'f-bien');
-      A.coup(carteQ.querySelector('.rep.bonne'), cible, W.projectile || W.pion, () => {
+      if (etat.xp > avant.xp) A.flotter(carteQ.querySelector('.bonne') || carteQ, '+' + (etat.xp - avant.xp), 'f-bien');
+      A.coup(carteQ.querySelector('.bonne'), cible, W.projectile || W.pion, () => {
         X.sons.jouer('coup');
         bord.poser(etat);
         A.flotter(cible, '−' + (avant.pv - etat.pv), 'f-coup');
@@ -287,7 +303,7 @@
       X.ambiance.jouer((W.ambiances || {})[m.decor] || null);
       vue.replaceChildren();
       append(vue, [h('div', { class: 'j-page sur-fond perdue' }, A.fond(m.decor), bandeau(m, 'Épreuve perdue'), h('div', { class: 'ring' }, h('div', { class: 'carte-q' }, h('p', { class: 'enonce' }, W.defaite), h('p', { class: 'j-petit' }, 'Il restait ' + Math.max(1, Math.round((etat.pv / etat.pvMax) * 100)) + ' % à ' + C.persos[m.contre || C.adversaire].nom + '.'), h('h2', null, 'Ce qui a coincé'),
-        h('ul', { class: 'ratees' }, ratees.map((q) => h('li', null, h('strong', { html: rich(q.q) }), p(q.right.map((i) => q.c[i]).join(' ; ') + '. ' + q.why)))),
+        h('ul', { class: 'ratees' }, ratees.map((q) => h('li', null, h('strong', { html: rich(q.q) }), p(solution(q)), p(q.why)))),
         h('div', { class: 'j-actions' }, btn('Retenter', () => aller(m, 'e'), true), m.chrono ? null : btn('Relire le dossier', () => aller(m, 'd')))), moqueur.el))]);
       root.scrollTo(0, 0);
     }
@@ -356,7 +372,7 @@
     X.ambiance.jouer('tension');
     X.sons.jouer('boss');
     append(vue, [h('div', { class: 'j-page sur-fond boss' }, A.fond(m.decor), h('div', { class: 'annonce' }, adv.el, h('div', { class: 'annonce-texte' }, h('p', null, 'Face-à-face'), h('h1', null, m.titre),
-      h('p', null, pluriel(Math.min(m.n || 8, m.ch.flatMap((ch) => W.questions(ch)).length), 'question') + ', tout le programme de l\'acte, ' + (camp().libre ? 'sans chrono.' : CHRONO + ' secondes chacune. Le temps part quand tu appuies.')), h('div', { class: 'j-actions' }, go, h('a', { class: 'j-lien', href: '#campagne' }, 'Pas encore')))))]);
+      h('p', null, (m.n || 8) + ' épreuves, tout le programme de l\'acte, ' + (camp().libre ? 'sans chrono.' : CHRONO + ' secondes par question, davantage pour les défis. Le temps part quand tu appuies.')), prepa(m), h('div', { class: 'j-actions' }, go, h('a', { class: 'j-lien', href: '#campagne' }, 'Pas encore')))))]);
     setTimeout(() => go.focus({ preventScroll: true }), 0);
   }
 

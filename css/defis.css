@@ -1,0 +1,74 @@
+/* defis.css — Les défis de l'épreuve : ligne fautive, étapes à ordonner, piles et matrice. Couleurs reprises de css/monde.css. */
+.defi-nom { display: inline-block; margin: 0 0 0.6rem; padding: 0.2rem 0.7rem; border-radius: 2rem; background: var(--j-accent); color: var(--j-accent-txt); font: 700 0.9375rem/1.5 var(--j-titre); }
+
+.lignes { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.lignes .ligne { min-height: 3rem; }
+.lignes.brut { gap: 0; background: var(--j-hud); border-radius: var(--j-rond); padding: 0.5rem; }
+.lignes.brut .ligne { min-height: 2.75rem; padding: 0.3rem 0.6rem; background: none; border-color: transparent; color: var(--j-hud-txt); }
+.lignes.brut .ligne kbd { background: rgb(255 255 255 / 0.14); color: var(--j-hud-txt); }
+.lignes.brut code { background: none; color: inherit; padding: 0; border: 0; font-size: 0.9375rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.lignes.brut .ligne:hover:not(:disabled) { border-color: rgb(255 255 255 / 0.5); }
+.lignes.brut .ligne[aria-pressed="true"] { border-color: var(--j-vif); background: rgb(255 255 255 / 0.12); box-shadow: none; }
+.lignes.brut .ligne.bonne { background: rgb(80 200 130 / 0.28); border-color: #6fdc9f; }
+.lignes.brut .ligne.mauvaise { background: rgb(255 90 80 / 0.28); border-color: #ff9a90; }
+
+.ordre { display: grid; gap: 0.45rem; margin-top: 0.75rem; max-width: 40rem; }
+.pas { display: flex; align-items: center; gap: 0.8rem; min-height: 3.25rem; padding: 0.5rem 0.9rem; text-align: left; font: 400 1.0313rem/1.4 var(--j-texte); color: var(--j-encre); background: var(--j-fond); border: 2px dashed var(--j-ligne); border-radius: var(--j-rond); cursor: pointer; }
+.pas > span { min-width: 0; overflow-wrap: anywhere; }
+.pas b { flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 2px solid var(--j-ligne); display: grid; place-items: center; font: 700 1rem/1 var(--j-titre); }
+.pas.place { border-style: solid; border-color: var(--j-accent); background: var(--j-creux); }
+.pas.place b { background: var(--j-accent); border-color: var(--j-accent); color: var(--j-accent-txt); }
+.pas:hover:not(:disabled) { border-color: var(--j-encre); }
+.pas:disabled { cursor: default; }
+
+.en-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.9rem; min-height: 4.25rem; max-width: none; margin: 0.75rem 0; padding: 0.8rem 1.1rem; border-radius: var(--j-rond); background: var(--j-vif); color: #10161a; }
+.en-main strong { font: 700 1.2rem/1.35 var(--j-titre); color: inherit; }
+.en-main code { background: rgb(255 255 255 / 0.45); color: inherit; }
+.en-main small { margin-left: auto; font-size: 0.9375rem; font-weight: 700; color: inherit; }
+.en-main.vide { background: var(--j-creux); color: var(--j-encre); align-items: center; }
+.piles { display: grid; gap: 0.7rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.piles.p3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.case { display: flex; flex-direction: column; min-width: 0; min-height: 7.5rem; border-radius: var(--j-rond); background: var(--j-creux); }
+.case .rep { width: 100%; font-weight: 700; }
+.case .rep:disabled { opacity: 1; }
+@media (min-width: 48.01rem) { .p3 .rep { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.35rem; padding: 0.6rem 0.8rem; } }
+.case-l { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0.6rem; }
+.case-l li { margin: 0; padding: 0; min-width: 0; max-width: 100%; }
+.jeton { display: block; max-width: 100%; min-height: 2.25rem; padding: 0.3rem 0.7rem; text-align: left; font: 400 0.9688rem/1.4 var(--j-texte); color: var(--j-encre); background: var(--j-carte); border: 2px solid var(--j-ligne); border-radius: var(--j-rond); overflow-wrap: anywhere; }
+button.jeton { cursor: pointer; }
+button.jeton:hover { border-color: var(--j-encre); }
+.jeton.ajout { border-style: dashed; }
+.jeton.mauvaise { text-decoration: line-through; }
+:is(.jeton, .pas).bonne { border-color: var(--ok); background: var(--j-ok); }
+:is(.jeton, .pas).mauvaise { border-color: var(--ko); background: var(--j-ko); }
+.pas.bonne b { background: var(--ok); border-color: var(--ok); }
+.pas.mauvaise b { background: var(--ko); border-color: var(--ko); }
+.matrice { display: grid; gap: 0.5rem; grid-template-columns: auto repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.matrice [class^="axe"] { font: 700 0.9375rem/1.3 var(--j-titre); color: var(--j-encre-2); text-align: center; }
+.axe-y { writing-mode: vertical-rl; transform: rotate(180deg); display: grid; place-items: center; }
+.axe-x:nth-last-child(2) { grid-column: 2; }
+
+@media (max-width: 48rem) {
+  .piles, .piles.p3 { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .piles .case { min-height: 0; }
+  .piles .case-l:empty { display: none; }
+  .matrice .rep { padding: 0.5rem 0.6rem; font-size: 0.9688rem; }
+  .matrice .rep kbd { display: none; }
+  .matrice .jeton { padding: 0.25rem 0.5rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .case-l li { animation: poser-carte 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .en-main strong { animation: tirer-carte 0.22s ease-out; }
+  @keyframes poser-carte { from { transform: translateY(-0.8rem) scale(1.06); } }
+  @keyframes tirer-carte { from { transform: translateX(1rem); } }
+}
+
+/* Décisions : ce qu'elles donnent, et ce qui en reste plus tard. */
+.effets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.effet { padding: 0.3rem 0.8rem; border-radius: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.effet:not([class*="f-"]) { background: var(--j-vif); color: #10161a; }
+.prepa { max-width: none; margin: 0.75rem 0; padding: 0.6rem 1rem; border-radius: var(--j-rond); background: var(--j-vif); color: #10161a; font-weight: 700; }
+.annonce-texte .prepa { color: #10161a; margin: 0.9rem 0 0; }
+.fin-histoire { margin: 1.5rem 0; padding: clamp(1.1rem, 3vw, 2rem); border-radius: var(--j-rond-grand); background: var(--j-carte); border: 2px solid var(--j-ligne); }
+.fin-histoire > strong { font: 700 1.5rem/1.2 var(--j-titre); }
+.fin-histoire p { margin: 0.6rem 0 0; }

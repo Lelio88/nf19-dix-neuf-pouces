@@ -55,6 +55,8 @@
 .confettis .c3 { background: #fff; }
 
 /* Annonce d'un face-à-face */
+/* Le titre arrive en grand : il ne doit pas élargir la page pendant ce temps. */
+#vue { overflow-x: clip; }
 .annonce { display: grid; gap: 1rem; align-items: center; min-height: min(34rem, 70vh); align-content: center; }
 .annonce-texte { background: rgb(12 17 20 / 0.9); color: #fff; border: 2px solid rgb(255 255 255 / 0.2); border-radius: var(--j-rond-grand); padding: clamp(1.25rem, 4vw, 2.25rem); }
 .annonce-texte h1 { font: 800 clamp(2rem, 1.2rem + 3.6vw, 3.75rem)/1.02 var(--j-titre); margin: 0 0 0.8rem; color: #fff; max-width: none; }

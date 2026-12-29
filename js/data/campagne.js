@@ -2,7 +2,9 @@
  * data/campagne.js — « La nuit de Murphy » : l'histoire, les personnages et les missions.
  *
  * Une nuit d'astreinte au centre de données Nord-7, dont dépend un hôpital. Chaque mission
- * rallume une unité de la baie. Réplique : ['qui', 'texte'] ; décision : { question, options }.
+ * rallume une unité de la baie. Réplique : ['qui', 'texte'] ; décision : { question, options }, où `fx`
+ * ajoute ou retire des alimentations à l'épreuve, puis au face-à-face qui en hérite ; rappel d'une
+ * décision : { selon: mission, dit: [une réplique par option] }.
  * Après toute modification d'une réplique : `node tools/gen-voix.mjs` refait son doublage.
  */
 (function (root) {
@@ -14,7 +16,9 @@
     /* Le compte repart de zéro à chaque entrée dans la mission : ni l'entraînement passé ni le hasard ne valident. */
     debut: (s) => { const [r, n] = s.calc[calc] || [0, 0]; s.calc[calc] = [r, n, 0]; s.camp = { ...s.camp, fautes: n - r }; },
     score: (s) => { const [r, n, suite] = s.calc[calc] || [0, 0, 0]; const f = n - r - (s.camp.fautes || 0); return (suite || 0) < 3 ? 0 : f <= 0 ? 1 : f <= 2 ? 0.9 : 0.75; } });
-  const boss = (id, acte, ch, titre, but, decor, intro, outro, prix) => duel(id, acte, ch, titre, but, decor, intro, outro, prix, { chrono: true, n: 14 });
+  const boss = (id, acte, ch, titre, but, decor, intro, outro, prix, herite) => duel(id, acte, ch, titre, but, decor, intro, outro, prix, { chrono: true, n: 14, herite });
+  /** Option : texte, alimentations gagnées ou perdues, qui répond, réponse. */
+  const o = (t, alim, qui, r) => ({ t, fx: { alim }, r: [qui, r] });
 
   NF.campagne = {
     titre: 'La nuit de Murphy',
@@ -49,7 +53,11 @@
         [['ines', "Les scripts de relance repartent. Et garde ce réflexe : zéro veut dire succès, tout le reste est un problème."]],
         ['Tournevis', "`$?` contient le code de retour de la dernière commande. **0 = succès**, toute autre valeur = échec."]),
       duel('fichiers', 'systeme', 'fichiers', 'Le registre des portes', 'Fichiers, droits et inodes', 'terminal',
-        [['bakari', "On me dit « permission refusée » sur les comptes rendus du bloc. Je suis pourtant dans le bon service."], ['ines', "Lecture, écriture, exécution, pour le propriétaire, le groupe et les autres. Sur un dossier, ces trois lettres ne veulent pas dire la même chose."], ['murphy', "J'ai tout mis en 777. C'est plus convivial."]],
+        [['bakari', "On me dit « permission refusée » sur les comptes rendus du bloc. Je suis pourtant dans le bon service."], ['ines', "Lecture, écriture, exécution, pour le propriétaire, le groupe et les autres. Sur un dossier, ces trois lettres ne veulent pas dire la même chose."], ['murphy', "J'ai tout mis en 777. C'est plus convivial."],
+          { question: 'Le Dr Bakari attend ses comptes rendus. Que fais-tu, là, tout de suite ?', options: [
+            o('Laisser le 777 de Murphy : au moins, ça marche', -1, 'murphy', "Excellent choix. J'ai déjà invité des amis."),
+            o('Ajouter son compte au groupe du bloc', 1, 'ines', "Un groupe, un droit, une trace. Et demain, on saura encore qui lit quoi."),
+            o('Lui copier les fichiers dans son répertoire', 0, 'bakari', "Je les ai, merci. Mais si le bloc corrige une ligne, ma copie, elle, n'en saura rien.")] }],
         [['bakari', "Je vois les comptes rendus. Merci. Il y a quelqu'un au bloc, là, maintenant."], ['ines', "Et plus de 777. Tu viens de refermer trois cents portes."]],
         ['Trousseau', "Sur un dossier, **x** permet de le traverser et **r** d'en lister le contenu. Effacer un fichier dépend des droits du **dossier**."]),
       labo('octal', 'systeme', 'octal', 'Régler les serrures', 'Calcul de droits en octal', 'terminal',
@@ -66,12 +74,14 @@
         ['Sonnette', "`SIGTERM` (15) demande d'arrêter, `SIGKILL` (9) force. Un processus peut intercepter le premier, **jamais** le second."]),
       duel('comptes', 'systeme', 'comptes', 'Un nom de trop', 'Utilisateurs et groupes', 'terminal',
         [['ines', "Il y a un compte que je ne connais pas dans la liste, et il a un UID étrange. Vérifie qui est qui."], ['murphy', "Un UID à zéro, c'est joli, non ? Rond. Discret."]],
-        [['ines', "UID zéro, c'est root, quel que soit le nom affiché. Tu viens de mettre Murphy à la porte d'un serveur."]],
+        [['ines', "UID zéro, c'est root, quel que soit le nom affiché. Tu viens de mettre Murphy à la porte d'un serveur."],
+          { selon: 'fichiers', dit: [['ines', "Et tu sais par où il était entré ? Par le 777 de tout à l'heure. On a eu de la chance."], ['ines', "Le groupe du bloc est propre. C'est grâce à lui que ce compte en trop sautait aux yeux."], ['ines', "J'ai aussi trouvé des comptes rendus en double. Des données de patients. Pense à effacer les copies."]] }],
         ['Badge', "Le système reconnaît un **UID**, pas un nom. Tout compte d'UID **0** a les pouvoirs de root."]),
       boss('boss-systeme', 'systeme', ['infra', 'linux', 'shell', 'fichiers', 'processus', 'comptes'], 'Murphy prend la console', "Face-à-face sur tout l'acte I, chronométré", 'terminal',
-        [['murphy', "Ça suffit. Cette console est à moi. Toutes les questions, dans le désordre, avec une horloge. Comme à l'examen."], ['ines', "Respire. Mise deux quand tu sais, une quand tu hésites, et passe si tu ne sais pas. C'est toute la stratégie."]],
+        [['murphy', "Ça suffit. Cette console est à moi. Toutes les questions, dans le désordre, avec une horloge. Comme à l'examen."], ['ines', "Respire. Mise deux quand tu sais, une quand tu hésites, et passe si tu ne sais pas. C'est toute la stratégie."],
+          { selon: 'fichiers', dit: [['murphy', "Au fait, merci pour le 777. J'ai pu prendre un peu d'avance."], ['bakari', "Mes accès tiennent toujours. Quoi que vous ayez fait, ne changez rien."], null] }],
         [['ines', "La baie A est verte de haut en bas. Je n'ai jamais vu quelqu'un faire ça un premier soir."], ['bakari', "On a récupéré les identités des patients. Le reste manque encore, mais on respire."]],
-        ['Baie A', "Acte I rallumé : **système, shell, droits, processus, comptes**."]),
+        ['Baie A', "Acte I rallumé : **système, shell, droits, processus, comptes**."], 'fichiers'),
 
       duel('vm', 'virtuel', 'vm', 'Des serveurs qui n\'existent pas', 'Machines virtuelles', 'salle',
         [['ines', "La baie B fait tourner quarante serveurs, et pourtant tu n'en vois que trois. Les autres sont virtuels."], ['murphy', "Quarante machines sur trois châssis. Si j'en débranche un, combien tombent ? C'est ça que j'appelle un bon rendement."]],
@@ -82,20 +92,29 @@
         [['ines', "Le volume est intact. Les conteneurs meurent et renaissent, les données restent. C'est fait pour."]],
         ['Volume', "Un conteneur partage le **noyau** de l'hôte. Ses données disparaissent avec lui, sauf dans un **volume**."]),
       duel('devops', 'virtuel', 'devops', 'La chaîne de livraison', 'DevOps, CI et livraison', 'salle',
-        [['ines', "Un correctif attend depuis hier. Il faut le livrer sans rien casser : construire, tester, déployer, et pouvoir revenir en arrière."], ['murphy', "Livrez-le à la main, un vendredi soir. C'est une tradition."]],
-        [['ines', "Correctif en place, tests verts, retour arrière prêt. Personne n'a rien tapé à la main en production."]],
+        [['ines', "Un correctif attend depuis hier. Il faut le livrer sans rien casser : construire, tester, déployer, et pouvoir revenir en arrière."], ['murphy', "Livrez-le à la main, un vendredi soir. C'est une tradition."],
+          { question: "Le correctif est prêt, et l'hôpital attend. Comment le livres-tu ?", options: [
+            o('À la main, tout de suite', -1, 'murphy', "Une faute de frappe, en production. Je n'ai même pas eu à intervenir."),
+            o('Par la chaîne : tests, puis déploiement', 1, 'ines', "Quatre minutes de tests, zéro surprise. Et si ça casse, on revient en arrière."),
+            o('Demain matin, à tête reposée', 0, 'bakari', "Demain matin ? J'ai quarante personnes en salle d'attente ce soir.")] }],
+        [{ selon: 'devops', dit: [['ines', "J'ai défait ta faute de frappe, et la chaîne a tout rejoué : construire, tester, déployer. Plus rien à la main en production."], ['ines', "Correctif en place, tests verts, retour arrière prêt. Personne n'a rien tapé à la main en production."], ['ines', "Finalement, on n'a pas attendu. La chaîne a construit, testé et déployé pendant que tu répondais."]] }],
         ['Chaîne', "Intégration continue : chaque changement est **construit et testé automatiquement**. Le déploiement continu va jusqu'à la production."]),
       duel('utt', 'virtuel', 'utt', 'Le plan de la salle', "La salle serveur de l'UTT", 'salle',
         [['ines', "Tu as visité une vraie salle serveur en cours. C'est le moment de t'en servir : le froid, l'électricité, la sécurité."], ['murphy', "Il fait trente-quatre degrés dans l'allée. Je trouve ça très agréable."]],
         [['ines', "La climatisation repart. Tu as pensé au froid avant de penser au processeur : c'est un réflexe d'exploitant."]],
         ['Plan annoté', "Une salle se juge à ses secours : **deux arrivées électriques, onduleurs, froid, accès contrôlé**."]),
       boss('boss-virtuel', 'virtuel', ['vm', 'conteneurs', 'devops', 'utt'], "L'effet domino", "Face-à-face sur tout l'acte II, chronométré", 'salle',
-        [['murphy', "J'ai poussé le premier domino. Machines, conteneurs, livraisons : tout tombe dans l'ordre. Rattrapez-les."], ['ines', "Reste calme. Demande-toi toujours ce qui est partagé, et ce qui est isolé."]],
+        [['murphy', "J'ai poussé le premier domino. Machines, conteneurs, livraisons : tout tombe dans l'ordre. Rattrapez-les."], ['ines', "Reste calme. Demande-toi toujours ce qui est partagé, et ce qui est isolé."],
+          { selon: 'devops', dit: [['ines', "Et méfie-toi du serveur corrigé à la main. Il ne ressemble plus à aucun autre."], ['ines', "La chaîne de livraison tient. Si un conteneur tombe, on le reconstruit à l'identique."], null] }],
         [['ines', "Baie B rallumée. Et mon train vient d'avancer de deux cents mètres. C'est une bonne nuit, finalement."]],
-        ['Baie B', "Acte II rallumé : **machines virtuelles, conteneurs, livraison**."]),
+        ['Baie B', "Acte II rallumé : **machines virtuelles, conteneurs, livraison**."], 'devops'),
 
       duel('aws', 'cloud', 'aws', 'Au-dessus du toit', 'AWS : régions, services, facture', 'nuage',
-        [['ines', "Nord-7 seul ne suffira pas à porter la charge. On étend dans le cloud. Choisis une région, et surtout, comprends ce que tu paies."], ['murphy', "Le nuage, c'est juste l'ordinateur de quelqu'un d'autre. Et moi, je connais très bien quelqu'un d'autre."]],
+        [['ines', "Nord-7 seul ne suffira pas à porter la charge. On étend dans le cloud. Choisis une région, et surtout, comprends ce que tu paies."], ['murphy', "Le nuage, c'est juste l'ordinateur de quelqu'un d'autre. Et moi, je connais très bien quelqu'un d'autre."],
+          { question: "L'hôpital a besoin de la charge cette nuit. Où lances-tu les serveurs ?", options: [
+            o('Dans une seule zone : moins cher, plus simple', -1, 'ines', "Moins cher, oui. Et si cette zone tombe, tout tombe avec elle."),
+            o('Dans deux zones de la même région, en Europe', 1, 'ines', "Deux zones, et des données qui restent en Europe. C'est ce que j'aurais fait."),
+            o("Dans deux régions, l'une en Europe, l'autre en Amérique", 0, 'ines', "Solide. Mais des dossiers de patients hors d'Europe, il faut en avoir le droit. Et la facture double.")] }],
         [['ines', "Une région, plusieurs zones de disponibilité. Si l'une tombe, l'autre tient. Murphy déteste les pluriels."]],
         ['Boussole', "Une **région** contient plusieurs **zones de disponibilité** isolées. Deux zones protègent d'une panne de zone, pas d'une panne de région."]),
       labo('facture', 'cloud', 'facture', 'La note', 'Calcul de facture EC2', 'nuage',
@@ -119,16 +138,21 @@
         [['ines', "Le tri est fait. Seules les bonnes adresses passent."]],
         ['Règle graduée', "Un réseau en **/n** contient **2^(32−n)** adresses. Plus n est grand, plus le réseau est petit."]),
       boss('boss-cloud', 'cloud', ['aws', 'iam', 'reseau'], "L'orage", "Face-à-face sur tout l'acte III, chronométré", 'nuage',
-        [['murphy', "J'ai éteint une zone de disponibilité. Rien que pour voir. Vous aviez prévu ça, bien sûr ?"], ['ines', "C'est le moment de vérité : redondance, droits, réseau. Tout ce que tu as posé cette nuit va être testé."]],
-        [['ines', "La seconde zone a pris le relais en quelques secondes. L'hôpital n'a rien vu. C'est ça, une bonne architecture."]],
-        ['Baie C', "Acte III rallumé : **régions, IAM, réseau**."]),
+        [['murphy', "J'ai éteint une zone de disponibilité. Rien que pour voir. Vous aviez prévu ça, bien sûr ?"], ['ines', "C'est le moment de vérité : redondance, droits, réseau. Tout ce que tu as posé cette nuit va être testé."],
+          { selon: 'aws', dit: [['murphy', "Une seule zone, hein ? C'était justement celle-là."], ['ines', "Il y a une deuxième zone. Tu l'as voulue, elle est là."], ['ines', "Il reste l'autre région. Il faudra expliquer la facture, mais on tient."]] }],
+        [{ selon: 'aws', dit: [['ines', "On a ouvert une seconde zone en pleine tempête. Douze minutes de coupure. La prochaine fois, on commence par là."], ['ines', "La seconde zone a pris le relais en quelques secondes. L'hôpital n'a rien vu. C'est ça, une bonne architecture."], ['ines', "L'autre région a pris le relais. L'hôpital n'a rien vu. La direction, elle, verra la facture."]] }],
+        ['Baie C', "Acte III rallumé : **régions, IAM, réseau**."], 'aws'),
 
       duel('sgbd', 'donnees', 'sgbd', "L'antichambre du coffre", 'Bases de données et SGBD', 'coffre',
         [['bakari', "Il est deux heures. Il me manque les traitements en cours. Sans eux, je prescris à l'aveugle."], ['ines', "Ils sont dans la base. On ne la redémarre pas n'importe comment : elle a promis de ne jamais laisser une opération à moitié faite."]],
         [['ines', "Atomicité, cohérence, isolation, durabilité. Quatre promesses, et elles ont tenu malgré la coupure."]],
         ['Serment ACID', "**A**tomicité, **C**ohérence, **I**solation, **D**urabilité : tout ou rien, et ce qui est validé reste."]),
       duel('oracle', 'donnees', 'oracle', 'La mécanique Oracle', "L'architecture d'Oracle", 'coffre',
-        [['ines', "C'est une base Oracle. Distingue bien deux choses : l'instance, qui vit en mémoire, et la base, qui vit sur le disque."], ['murphy', "SGA, PGA, DBWR, LGWR. Un bol de lettres. Mélangez-les, je vous en prie."]],
+        [['ines', "C'est une base Oracle. Distingue bien deux choses : l'instance, qui vit en mémoire, et la base, qui vit sur le disque."], ['murphy', "SGA, PGA, DBWR, LGWR. Un bol de lettres. Mélangez-les, je vous en prie."],
+          { question: "L'instance ne répond plus. Comment la redémarres-tu ?", options: [
+            o('SHUTDOWN IMMEDIATE, et patienter', 1, 'ines', "Les transactions en cours sont annulées, les fichiers fermés proprement. Elle repartira sans rien réparer."),
+            o('SHUTDOWN ABORT : couper net', 0, 'ines', "C'est passé, parce que le journal a tout réparé au démarrage. Garde ça pour les derniers recours."),
+            o('Débrancher le serveur', -1, 'murphy', "J'allais vous le proposer. Nous commençons à nous comprendre.")] }],
         [['ines', "Les journaux ont été rejoués. Tout ce qui était validé avant la panne est là."]],
         ['Journal redo', "**Instance** = mémoire (SGA) et processus d'arrière-plan. **Base** = fichiers sur le disque. LGWR écrit les journaux, DBWR les blocs de données."]),
       duel('privileges', 'donnees', 'privileges', 'Les gardiens du coffre', 'Comptes et droits Oracle', 'coffre',
@@ -144,7 +168,11 @@
         [['ines', "Le bon outil pour le bon besoin. Le relationnel n'a pas perdu, il a trouvé un collègue."]],
         ['Théorème CAP', "Quand le réseau se coupe (**P**), il faut choisir entre **cohérence** et **disponibilité**."]),
       duel('dynamodb', 'donnees', 'dynamodb', 'La bonne clé', 'DynamoDB', 'coffre',
-        [['ines', "Les mesures vont dans DynamoDB. Tout repose sur la clé de partition : si elle est mal choisie, tout le monde frappe à la même porte."], ['murphy', "Mettez la date du jour comme clé. Une seule porte pour tout l'hôpital. J'attendrai derrière."]],
+        [['ines', "Les mesures vont dans DynamoDB. Tout repose sur la clé de partition : si elle est mal choisie, tout le monde frappe à la même porte."], ['murphy', "Mettez la date du jour comme clé. Une seule porte pour tout l'hôpital. J'attendrai derrière."],
+          { question: 'Quelle clé de partition pour les mesures des chambres ?', options: [
+            o('La date du jour', -1, 'murphy', "Toutes les chambres, la même porte, à la même seconde. Quel embouteillage !"),
+            o('La chambre et le jour, ensemble', 1, 'ines', "Chaque chambre a sa porte, chaque jour sa page. Les écritures se répartissent."),
+            o('Le type de capteur', 0, 'ines', "Quatre types de capteurs, quatre portes pour tout l'hôpital. C'est mieux qu'une. Pas beaucoup mieux.")] }],
         [['bakari', "Les moniteurs remontent, chambre par chambre. Je vois tout l'étage."]],
         ['Passe-partout', "**Query** cible une partition par sa clé. **Scan** lit toute la table : lent et cher."]),
       labo('lecture', 'donnees', 'lecture', 'Dimensionner la lecture', 'Unités de lecture DynamoDB', 'coffre',
@@ -152,9 +180,10 @@
         [['ines', "Ni trop, ni trop peu. La table respire, et la facture aussi."]],
         ['Jauge de lecture', "1 unité = une lecture **fortement cohérente** par seconde, jusqu'à **4 Ko**. La cohérence **à terme** coûte moitié moins. Une Query **additionne**, puis arrondit."]),
       boss('boss-donnees', 'donnees', ['sgbd', 'oracle', 'privileges', 'nosql', 'dynamodb'], 'Murphy devant le coffre', "Face-à-face sur tout l'acte IV, chronométré", 'coffre',
-        [['murphy', "Je n'ai plus de baie, plus de console, plus de nuage. Il me reste vos données. Et tout ce que vous avez oublié."], ['bakari', "J'ai un patient qui attend un traitement. S'il vous plaît, ne le laissez pas gagner."], ['ines', "Tu sais tout ça. Mise juste, et finis-en."]],
+        [['murphy', "Je n'ai plus de baie, plus de console, plus de nuage. Il me reste vos données. Et tout ce que vous avez oublié."], ['bakari', "J'ai un patient qui attend un traitement. S'il vous plaît, ne le laissez pas gagner."], ['ines', "Tu sais tout ça. Mise juste, et finis-en."],
+          { selon: 'dynamodb', dit: [['murphy', "Et votre table n'a qu'une porte, celle du jour. Je me suis installé devant."], ['bakari', "Les moniteurs répondent, chambre par chambre. Ne lâchez rien."], ['ines', "La table tient, de justesse. Quatre portes, c'est peu. Fais vite."]] }],
         [['bakari', "Le dossier est là. Le traitement est le bon. Merci. Vraiment."], ['murphy', "Bien joué. Mais je reviens toujours, vous savez. Le douze janvier, par exemple. À dix-sept heures."]],
-        ['Baie D', "Acte IV rallumé : **SGBD, Oracle, NoSQL, DynamoDB**."]),
+        ['Baie D', "Acte IV rallumé : **SGBD, Oracle, NoSQL, DynamoDB**."], 'dynamodb'),
       { id: 'aube', acte: 'donnees', type: 'lien', route: '#sujet', seuils: [0.65, 0.8], gain: 250, titre: "L'aube", but: 'Un sujet blanc complet', decor: 'aube', besoin: 0.5, objectif: 'au moins 10 sur 20 à un sujet blanc.',
         score: (s) => Math.max(0, ...s.exams.map((e) => e.note / 20)), consigne: "Deux heures, des points négatifs, ta feuille A4 à côté de toi. Rends ta copie, puis reviens ici.", bouton: 'Commencer le sujet blanc',
         intro: [['ines', "Le jour se lève. Mon train arrive. Il reste une chose avant que je signe ton rapport : une nuit entière, d'une traite, sans mon aide."], ['murphy', "Deux heures. Points négatifs. Je serai dans chaque question où vous hésiterez."]],

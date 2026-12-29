@@ -77,7 +77,9 @@ a.et-lien:hover .et-nom strong { text-decoration: underline; text-underline-offs
 .sc-nom small { font: 400 0.9375rem/1.2 var(--j-texte); color: #b9c4c4; margin-left: 0.6rem; }
 .sc-dit { font-size: 1.1875rem; line-height: 1.5; margin: 0; flex: 1; }
 .sc-choix { display: grid; gap: 0.6rem; margin-top: 0.9rem; }
-.sc-pied { display: flex; justify-content: space-between; align-items: center; margin-top: 0.75rem; }
+.sc-pied { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+/* Pendant une décision, « Suite » disparaît vraiment : on ne passe pas à côté du choix. */
+.sc-pied > [hidden] { display: none; }
 .scene .j-btn:not(.j-fort) { color: #fff; border-color: rgb(255 255 255 / 0.55); }
 .scene .j-btn:not(.j-fort):hover { background: rgb(255 255 255 / 0.14); }
 .scene .j-fort { background: var(--j-vif); border-color: var(--j-vif); color: #10161a; margin-left: auto; }

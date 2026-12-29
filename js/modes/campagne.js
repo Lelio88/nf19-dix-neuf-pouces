@@ -8,6 +8,7 @@
  *
  * Choix : les réponses alimentent aussi la révision espacée du site (monde.apprendre), à leur
  * premier passage seulement. Le jeu et l'entraînement partagent la même mémoire.
+ * Une épreuve quittée se reprend où elle en était : son état est gardé pour la durée de l'onglet.
  * Invariant : une mission s'ouvre quand la précédente est réussie ; rejouer garde le meilleur score.
  */
 (function (root) {
@@ -18,7 +19,9 @@
   const C = X.campagne;
   const W = X.monde;
   const S = X.store;
-  const CHRONO = 75;
+  const CHRONO = 45;
+  const CHRONO_LONG = 70;
+  const PAUSE = 'duel-' + C.titre;
   const camp = () => S.state.camp;
   const faites = () => camp().faites || {};
   const maj = (fn) => S.update((s) => { s.camp = { ...s.camp, ...fn(s.camp) }; });
@@ -32,13 +35,26 @@
   /** Où en est-on dans la mission ouverte : gardé en mémoire, pour survivre aux pages qui se rechargent. */
   let cours = { id: null, phase: 'i' };
 
+  /* --- Épreuve en pause --- */
+  const pause = {
+    lire: () => { try { return JSON.parse(root.sessionStorage.getItem(PAUSE)); } catch (e) { return null; } },
+    garder: (d) => { try { root.sessionStorage.setItem(PAUSE, JSON.stringify(d)); } catch (e) { /* sans stockage, l'épreuve recommence */ } },
+    oter: () => { try { root.sessionStorage.removeItem(PAUSE); } catch (e) { /* rien à oter */ } },
+  };
+  /** Rend l'épreuve laissée en plan pour cette mission, si ses questions existent toujours. */
+  function reprise(m) {
+    const d = pause.lire();
+    if (!d || d.id !== m.id || !d.etat || d.etat.fini) return null;
+    const par = Object.fromEntries(m.ch.flatMap((ch) => W.questions(ch)).map((q) => [q.id, q]));
+    return d.etat.ids.every((id) => par[id]) ? { ...d, qs: d.etat.ids.map((id) => par[id]), ratees: d.ratees.map((id) => par[id]).filter(Boolean) } : null;
+  }
+
   /* --- Carte --- */
   function reglages() {
-    const son = btn('', () => { maj((c) => ({ son: c.son === false })); X.sons.taire(); peindre(); });
     const temps = btn('', () => { maj((c) => ({ libre: !c.libre })); peindre(); });
-    const peindre = () => { son.textContent = X.sons.actif() ? 'Couper le son' : 'Remettre le son'; temps.textContent = camp().libre ? 'Remettre le chrono' : 'Jouer sans chrono'; };
+    const peindre = () => { temps.textContent = camp().libre ? 'Remettre le chrono' : 'Jouer sans chrono'; };
     peindre();
-    return h('div', { class: 'j-actions' }, son, temps);
+    return h('div', { class: 'j-actions' }, X.sons.bouton(), temps);
   }
 
   function affiche() {
@@ -94,7 +110,7 @@
       m.ch.map((ch) => W.fiche(ch)), h('div', { class: 'j-actions j-bas' }, pret()))]);
   }
 
-  const bandeau = (m, quoi) => h('header', { class: 'bandeau' }, h('a', { class: 'j-lien', href: '#campagne' }, 'Quitter la mission'), h('p', null, actes(m).titre + ', ' + quoi.toLowerCase()), h('h1', null, m.titre));
+  const bandeau = (m, quoi) => h('header', { class: 'bandeau' }, h('span', { class: 'bandeau-outils' }, X.sons.bouton(), h('a', { class: 'j-lien', href: '#campagne' }, 'Quitter')), h('p', null, actes(m).titre + ', ' + quoi.toLowerCase()), h('h1', null, m.titre));
 
   /* --- Duel --- */
   function tirer(m) {
@@ -103,12 +119,29 @@
     return melange(neufs.slice(0, Math.min(m.n || 8, tous.length)));
   }
 
-  function hud(m, etat) {
+  /** Bandeau de l'épreuve : posé une fois, puis mis à jour, pour que les barres glissent. */
+  function hud(m, depart) {
     const adv = C.persos[m.contre || C.adversaire];
-    const jauges = Object.entries(etat.jauges).map(([k, v]) => h('div', { class: 'jauge j-' + k + (etat.perdue === k ? ' choc' : etat.bonus === k ? ' gain' : ''), role: 'img', 'aria-label': W.jauges[k][0] + ' : ' + v + ' sur ' + etat.max[k] },
-      h('span', null, W.jauges[k][0]), h('b', null, Array.from({ length: etat.max[k] }, (_, i) => h('i', { class: i < v ? 'on' : '' })))));
-    return h('div', { class: 'hud' }, h('div', { class: 'hud-moi' }, jauges),
-      h('div', { class: 'hud-adv', role: 'img', 'aria-label': adv.nom + ' : ' + etat.pv + ' sur ' + etat.pvMax }, h('span', { class: 'hud-tete', html: X.portrait(adv.portrait) }), h('div', null, h('span', null, adv.nom), h('b', { class: 'pv' }, h('i', { style: { '--v': String(etat.pv / etat.pvMax) } })))));
+    const vie = h('i');
+    const lui = h('div', { class: 'hud-adv', role: 'img' }, h('span', { class: 'hud-tete', html: X.portrait(adv.portrait) }), h('div', null, h('span', null, adv.nom), h('b', { class: 'pv' }, vie)));
+    const miennes = Object.keys(depart.jauges).map((k) => {
+      const cases = Array.from({ length: depart.max[k] }, () => h('i'));
+      return { k, cases, el: h('div', { class: 'jauge j-' + k, role: 'img' }, h('span', null, W.jauges[k][0]), h('b', null, cases)) };
+    });
+    const secouer = (el, classe) => { el.classList.remove('choc', 'gain'); void el.offsetWidth; if (classe) el.classList.add(classe); };
+    function poser(etat) {
+      miennes.forEach(({ k, cases, el }) => {
+        cases.forEach((c, i) => c.classList.toggle('on', i < etat.jauges[k]));
+        el.setAttribute('aria-label', W.jauges[k][0] + ' : ' + etat.jauges[k] + ' sur ' + etat.max[k]);
+        secouer(el, etat.perdue === k ? 'choc' : etat.bonus === k ? 'gain' : null);
+      });
+      if (vie.dataset.pv && Number(vie.dataset.pv) > etat.pv) secouer(lui, 'choc');
+      vie.dataset.pv = String(etat.pv);
+      vie.style.setProperty('--v', String(etat.pv / etat.pvMax));
+      lui.setAttribute('aria-label', adv.nom + ' : ' + etat.pv + ' sur ' + etat.pvMax);
+    }
+    poser(depart);
+    return { el: h('div', { class: 'hud' }, h('div', { class: 'hud-moi' }, miennes.map((x) => x.el)), lui), poser };
   }
 
   function proposer(q, regler) {
@@ -129,19 +162,23 @@
   const juste = (q, pris) => pris.length === q.right.length && q.right.every((i) => pris.includes(i));
 
   function duel(vue, m) {
-    const qs = tirer(m);
+    const suivi = reprise(m);
+    const qs = suivi ? suivi.qs : tirer(m);
     const par = Object.fromEntries(qs.map((q) => [q.id, q]));
-    let etat = P.creer({ ids: qs.map((q) => q.id), jauges: W.depart(m), pv: Math.max(1, Math.round(qs.length * (W.mise ? 1.4 : 1))) });
-    let joker = true;
+    let etat = suivi ? suivi.etat : P.creer({ ids: qs.map((q) => q.id), jauges: W.depart(m), pv: Math.max(1, Math.round(qs.length * (W.mise ? 1.4 : 1))) });
+    let joker = suivi ? suivi.joker : true;
     let horloge = null;
-    const ratees = [];
-    const haut = h('div', { class: 'hud-place' });
+    let mot = suivi ? 'On reprend où tu en étais.' : null;
+    const ratees = suivi ? suivi.ratees : [];
+    const garder = () => pause.garder({ id: m.id, etat, joker, ratees: ratees.map((q) => q.id) });
+    const bord = hud(m, etat);
+    const haut = h('div', { class: 'hud-place' }, bord.el);
     const scene = h('div', { class: 'arene' });
     const page = h('div', { class: 'j-page' }, bandeau(m, m.chrono ? 'Face-à-face' : 'Épreuve'), haut, scene);
     append(vue, [page]);
 
     function tour() {
-      haut.replaceChildren(hud(m, etat));
+      garder();
       const q = par[etat.file[0]];
       const premier = !etat.vus.includes(q.id);
       const zone = h('div', { class: 'j-actions' });
@@ -153,20 +190,36 @@
       const prop = proposer(q, (x) => { pris = x; valider.forEach((b) => { b.disabled = !x.length; }); });
       valider.forEach((b) => { b.disabled = true; });
       const jk = joker && q.c.length > 2 ? btn(W.joker, () => { joker = false; jk.remove(); prop.aide(); }) : null;
-      append(zone, [valider, btn('Passer', () => go('vide', 1, null)), jk]);
+      append(zone, [valider, etat.file.length > 1 ? btn('Passer', passer) : null, jk]);
       const temps = m.chrono && !camp().libre ? h('div', { class: 'chrono', role: 'timer', 'aria-label': 'Temps pour répondre' }, h('i')) : null;
-      scene.replaceChildren(h('p', { class: 'pique' }, premier ? W.pique() : W.retour), temps || '', h('section', { class: 'carte-q', 'aria-label': 'Question' }, h('p', { class: 'enonce', tabindex: '-1', html: rich(q.q) }), q.code ? X.util.code(q.code, 'js') : null, q.multi ? h('p', { class: 'j-petit' }, 'Plusieurs bonnes réponses : il les faut toutes.') : null, prop.el, zone));
-      if (temps) compter(temps, () => go('faux', 1, null));
+      scene.replaceChildren(h('p', { class: 'pique' }, mot || (premier ? W.pique() : W.retour)), temps || '', h('section', { class: 'carte-q', 'aria-label': 'Question' }, h('p', { class: 'enonce', tabindex: '-1', html: rich(q.q) }), q.code ? X.util.code(q.code, 'js') : null, q.multi ? h('p', { class: 'j-petit' }, 'Plusieurs bonnes réponses : il les faut toutes.') : null, prop.el, zone));
+      mot = null;
+      if (temps) compter(temps, q.code || q.multi ? CHRONO_LONG : CHRONO, () => go('faux', 1, null));
       scene.querySelector('.enonce').focus({ preventScroll: true });
-      if (page.getBoundingClientRect().top < -80) haut.scrollIntoView({ block: 'start' });
+      cadrer();
     }
 
-    function compter(el, fin) {
+    /** Une question commence toujours sous le bandeau collant, jamais derrière. */
+    function cadrer() {
+      const y = scene.getBoundingClientRect().top + root.scrollY - haut.offsetHeight - parseFloat(getComputedStyle(haut).top || 0) - 8;
+      if (root.scrollY > y) root.scrollTo(0, Math.max(0, y));
+    }
+
+    /** Mettre de côté ne montre pas la réponse : la question revient à la fin. */
+    function passer() {
+      clearInterval(horloge);
+      etat = P.jouer(etat, 'vide');
+      bord.poser(etat);
+      mot = 'Question mise de côté : elle reviendra. La troisième étoile, elle, est partie.';
+      tour();
+    }
+
+    function compter(el, duree, fin) {
       const t0 = Date.now();
       clearInterval(horloge);
       horloge = setInterval(() => {
         if (!el.isConnected) { clearInterval(horloge); return; }
-        const reste = 1 - (Date.now() - t0) / (CHRONO * 1000);
+        const reste = 1 - (Date.now() - t0) / (duree * 1000);
         el.style.setProperty('--v', String(Math.max(0, reste)));
         el.classList.toggle('urgent', reste < 0.25);
         if (reste <= 0) { clearInterval(horloge); fin(); }
@@ -177,10 +230,11 @@
       if (premier) W.apprendre(q, verdict, conf);
       if (verdict !== 'juste' && !ratees.includes(q)) ratees.push(q);
       etat = P.jouer(etat, verdict, mise);
+      garder();
       prop.montrer();
-      haut.replaceChildren(hud(m, etat));
+      bord.poser(etat);
       X.sons.jouer(verdict === 'juste' ? (etat.serie >= 3 ? 'serie' : 'juste') : 'faux');
-      const titre = verdict === 'juste' ? (etat.serie >= 3 ? W.serie(etat.serie) : 'Juste') : verdict === 'vide' ? 'Passée' : 'Faux';
+      const titre = verdict === 'juste' ? (etat.serie >= 3 ? W.serie(etat.serie) : 'Juste') : 'Faux';
       const suite = btn(etat.fini ? 'Voir le résultat' : 'Continuer', () => (etat.fini ? fin() : tour()), true);
       const bilan = verdict === 'faux' ? W.jauges[etat.perdue][1].replace('N', String(mise)) : etat.bonus ? W.jauges[etat.bonus][2] : '';
       zone.replaceWith(h('div', { class: 'arret v-' + verdict, role: 'status' }, h('strong', null, titre), verdict === 'juste' ? null : p('Réponse : ' + q.right.map((i) => (q.mono ? '`' + q.c[i] + '`' : q.c[i])).join(' ; ') + '.'), p(q.why), bilan ? h('p', { class: 'j-petit' }, bilan) : null, h('div', { class: 'j-actions' }, suite)));
@@ -189,11 +243,12 @@
     }
 
     function fin() {
+      pause.oter();
       X.sons.jouer(etat.fini);
       if (etat.fini === 'gagne') { gagner(m, P.etoiles(etat), etat.xp); aller(m, 'o'); return; }
       vue.replaceChildren();
       append(vue, [h('div', { class: 'j-page' }, bandeau(m, 'Épreuve perdue'), h('div', { class: 'carte-q' }, h('p', { class: 'enonce' }, W.defaite), h('h2', null, 'Ce qui a coincé'),
-        h('ul', { class: 'ratees' }, ratees.map((q) => h('li', null, p('**' + q.q + '**'), p(q.right.map((i) => q.c[i]).join(' ; ') + '. ' + q.why)))),
+        h('ul', { class: 'ratees' }, ratees.map((q) => h('li', null, h('strong', { html: rich(q.q) }), p(q.right.map((i) => q.c[i]).join(' ; ') + '. ' + q.why)))),
         h('div', { class: 'j-actions' }, btn('Retenter', () => aller(m, 'e'), true), m.chrono ? null : btn('Relire le dossier', () => aller(m, 'd')))))]);
       root.scrollTo(0, 0);
     }
@@ -202,14 +257,18 @@
 
   /* --- Atelier et lien --- */
   function atelier(vue, m) {
+    if (camp().sujet) maj(() => ({ sujet: null }));
     const besoin = m.besoin || 0.7;
+    const [deux, trois] = m.seuils || [0.85, 0.99];
+    if (m.debut && cours.debut !== m.id) { S.update((s) => m.debut(s)); cours.debut = m.id; }
     const ok = () => m.score(S.state) >= besoin;
+    const etoiles = (s) => Math.min(m.plafond ? m.plafond(S.state) : 3, s >= trois ? 3 : s >= deux ? 2 : 1);
     const etatTxt = h('p', { class: 'j-petit', role: 'status' });
-    const valider = btn('Terminer la mission', () => { const s = Math.min(1, m.score(S.state)); X.sons.jouer('gagne'); gagner(m, s >= 0.99 ? 3 : s >= 0.85 ? 2 : 1, Math.round(60 * s)); aller(m, 'o'); }, true);
+    const valider = btn('Terminer la mission', () => { const s = Math.min(1, m.score(S.state)); X.sons.jouer('gagne'); gagner(m, etoiles(s), Math.round((m.gain || 60) * s)); cours.debut = null; aller(m, 'o'); }, true);
     const peindre = () => { const yes = ok(); if (valider.disabled !== !yes || !etatTxt.textContent) { valider.disabled = !yes; etatTxt.textContent = yes ? 'Objectif atteint. Tu peux terminer, ou viser mieux.' : 'Objectif : ' + m.objectif; } };
     peindre();
     const zone = h('div', { class: 'greffe' });
-    append(vue, [h('div', { class: 'j-page' }, bandeau(m, 'Épreuve pratique'), h('div', { class: 'hud hud-pratique' }, etatTxt, valider), m.type === 'lien' ? h('div', { class: 'carte-q' }, p(m.consigne), h('p', null, h('a', { class: 'j-btn j-fort', href: m.route }, m.bouton))) : zone)]);
+    append(vue, [h('div', { class: 'j-page' }, bandeau(m, 'Épreuve pratique'), h('div', { class: 'hud hud-pratique' }, etatTxt, valider), m.type === 'lien' ? h('div', { class: 'carte-q' }, p(m.consigne), h('p', null, h('a', { class: 'j-btn j-fort', href: m.route, onclick: () => maj(() => ({ sujet: m.id })) }, m.bouton))) : zone)]);
     if (m.type === 'atelier') { const [mode, ...reste] = m.route.slice(1).split('--'); X.modes[mode](zone, reste.join('--') || null); }
     const veille = setInterval(() => { if (valider.isConnected) peindre(); else clearInterval(veille); }, 400);
   }
@@ -233,7 +292,7 @@
   }
 
   function aller(m, phase) {
-    cours = { id: m.id, phase };
+    cours = { id: m.id, phase, debut: cours.debut };
     const vue = document.getElementById('vue');
     vue.replaceChildren();
     montrer(vue, m);
@@ -241,6 +300,7 @@
   }
   function montrer(vue, m) {
     const f = cours.phase;
+    document.documentElement.classList.toggle('en-mission', f !== 'b');
     if (f === 'i') X.scene.jouer(vue, { mission: m, phase: 'i', fin: () => aller(m, m.type === 'duel' && !m.chrono ? 'd' : 'e') });
     else if (f === 'd') dossier(vue, m);
     else if (f === 'e') (m.type === 'duel' ? duel : atelier)(vue, m);
@@ -249,7 +309,13 @@
   }
 
   root.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.altKey || e.metaKey || !/^[1-9]$/.test(e.key) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.altKey || e.metaKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === 'Enter' && !/^(BUTTON|A)$/.test(e.target.tagName)) {
+      const ok = document.querySelector('.arene .j-fort:not(:disabled)');
+      if (ok) { e.preventDefault(); ok.click(); }
+      return;
+    }
+    if (!/^[1-9]$/.test(e.key)) return;
     const b = document.querySelectorAll('.arene .rep')[Number(e.key) - 1];
     if (b && !b.disabled) b.click();
   });
@@ -263,6 +329,11 @@
         h('p', null, h('a', { class: 'j-btn j-fort', href: m && n ? '#campagne--' + m.id : '#campagne' }, n ? (m ? 'Reprendre la partie' : 'Revoir la carte') : 'Jouer la campagne'))));
   }
 
+  /* Hors d'une mission, la voix se tait et le menu revient. La hauteur du menu cale le bandeau collant. */
+  root.addEventListener('hashchange', () => { X.sons.taire(); document.documentElement.classList.remove('en-mission'); });
+  const barre = document.querySelector('.bar');
+  if (barre && root.ResizeObserver) new root.ResizeObserver(() => document.documentElement.style.setProperty('--j-barre', barre.offsetHeight + 'px')).observe(barre);
+
   X.jeu = { banniere };
   X.modes = X.modes || {};
   X.modes.campagne = (vue, id) => {
@@ -270,7 +341,7 @@
     if (k < 0 || P.etat(C.missions, faites())[k] === 'close') { carte(vue); return; }
     const m = C.missions[k];
     /* Un exercice ou un sujet commencé se reprend là où il était, sans rejouer la scène. */
-    if (cours.id !== m.id) cours = { id: m.id, phase: 'i' };
+    if (cours.id !== m.id) cours = { id: m.id, phase: m.type === 'duel' && reprise(m) ? 'e' : 'i' };
     if (cours.phase === 'b' || cours.phase === 'o') cours.phase = 'i';
     montrer(vue, m);
   };

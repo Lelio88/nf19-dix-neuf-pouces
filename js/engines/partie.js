@@ -3,7 +3,7 @@
  *
  * creer    : une épreuve : des questions, un adversaire (pv), une ou plusieurs jauges
  * jouer    : l'état suivant selon le verdict ('juste', 'faux', 'vide') et la mise
- * etoiles  : 3 sans erreur, 2 jusqu'à deux erreurs, 1 sinon
+ * etoiles  : 3 sans erreur ni question mise de côté, 2 jusqu'à deux erreurs, 1 sinon
  * etat     : 'faite', 'ouverte' ou 'close' pour chaque mission, dans l'ordre
  *
  * Choix : une question ratée revient trois rangs plus loin. On ne gagne donc jamais sans avoir
@@ -15,8 +15,10 @@
   const X = (root.NF19 = root.NF19 || {});
   const RETOUR = 3;
   const SERIE = 3;
+  /** Points d'une première bonne réponse, selon la mise : oser doit rapporter plus que durer. */
+  const GAIN = { 1: 10, 2: 25 };
 
-  const creer = ({ ids, jauges, pv }) => ({ ids, file: ids.slice(), jauges: { ...jauges }, max: { ...jauges }, pv: pv || ids.length, pvMax: pv || ids.length, serie: 0, erreurs: 0, xp: 0, vus: [], bonus: null, fini: null });
+  const creer = ({ ids, jauges, pv }) => ({ ids, file: ids.slice(), jauges: { ...jauges }, max: { ...jauges }, pv: pv || ids.length, pvMax: pv || ids.length, serie: 0, erreurs: 0, passes: 0, xp: 0, vus: [], sues: [], bonus: null, fini: null });
 
   const plus = (j) => Object.keys(j).reduce((a, b) => (j[b] > j[a] ? b : a));
   const moins = (j, max) => Object.keys(j).filter((k) => j[k] < max[k]).sort((a, b) => j[a] - j[b])[0] || null;
@@ -25,11 +27,11 @@
     if (p.fini) return p;
     const m = mise || 1;
     const [id, ...reste] = p.file;
-    const n = { ...p, jauges: { ...p.jauges }, vus: p.vus.includes(id) ? p.vus : [...p.vus, id], bonus: null, perdue: null };
+    const n = { ...p, jauges: { ...p.jauges }, vus: verdict === 'vide' || p.vus.includes(id) ? p.vus : [...p.vus, id], bonus: null, perdue: null };
     if (verdict === 'juste') {
       n.serie = p.serie + 1;
       n.pv = Math.max(0, p.pv - m);
-      n.xp = p.xp + 10 * m + (n.serie >= SERIE ? 5 : 0);
+      if (!p.sues.includes(id)) { n.sues = [...p.sues, id]; n.xp = p.xp + GAIN[m] + (n.serie >= SERIE ? 5 * m : 0); }
       n.file = reste;
       const k = n.serie % SERIE === 0 ? moins(n.jauges, n.max) : null;
       if (k) { n.jauges[k] += 1; n.bonus = k; }
@@ -41,14 +43,14 @@
         n.erreurs = p.erreurs + 1;
         n.jauges[k] = Math.max(0, n.jauges[k] - m);
         n.perdue = k;
-      } else n.file = [...reste, id];
+      } else { n.file = [...reste, id]; n.passes = p.passes + 1; }
     }
     if (!n.file.length) n.file = p.ids.slice();
     n.fini = n.pv <= 0 ? 'gagne' : Object.values(n.jauges).some((v) => v <= 0) ? 'perdu' : null;
     return n;
   }
 
-  const etoiles = (p) => (p.erreurs === 0 ? 3 : p.erreurs <= 2 ? 2 : 1);
+  const etoiles = (p) => (p.erreurs === 0 && !p.passes ? 3 : p.erreurs <= 2 ? 2 : 1);
   const etat = (missions, faites) => { let ouverte = true; return missions.map((m) => { if (faites[m.id]) return 'faite'; const e = ouverte ? 'ouverte' : 'close'; ouverte = false; return e; }); };
   const xp = (faites) => Object.values(faites).reduce((s, f) => s + (f.xp || 0), 0);
   /** Grades : [[seuil, nom]…] croissants. Rend { nom, suivant, seuil }. */

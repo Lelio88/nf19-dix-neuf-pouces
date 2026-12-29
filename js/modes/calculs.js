@@ -31,7 +31,7 @@
     const zone = h('div');
     const submit = (value) => {
       const ok = NF.calculs.check(exo, value);
-      S.update((s) => { const [r, n] = s.calc[g.id] || [0, 0]; s.calc[g.id] = [r + (ok ? 1 : 0), n + 1]; });
+      S.update((s) => { const [r, n, suite] = s.calc[g.id] || [0, 0, 0]; s.calc[g.id] = [r + (ok ? 1 : 0), n + 1, ok ? (suite || 0) + 1 : 0]; });
       status.textContent = score(g.id);
       const again = h('button', { type: 'button', class: 'btn btn-main', onclick: () => round(stage, g, status) }, 'Un autre');
       zone.replaceChildren(h('div', { role: 'status' }, note(ok ? 'ok' : 'ko', ok ? 'Juste' : 'Faux', ok ? null : h('p', null, 'Tu as répondu ' + value + '. La réponse est ', h('strong', { html: rich(String(exo.answer).replace('.', exo.choices || exo.exact ? '.' : ',')) }), '.'), exo.why)), h('div', { class: 'actions' }, again));

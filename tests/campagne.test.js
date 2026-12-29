@@ -28,6 +28,27 @@ test('la mise double le gain comme la perte, et passer ne coûte rien', () => {
   assert.deepEqual(p.jauges, { v: 4 }, 'état de départ intact');
 });
 
+test('les points récompensent la prise de risque, une fois par question, et les trois étoiles un sans-faute', () => {
+  const p = P.creer({ ids: ['a', 'b', 'c', 'd'], jauges: { v: 4 }, pv: 8 });
+  assert.ok(P.jouer(p, 'juste', 2).xp > 2 * P.jouer(p, 'juste', 1).xp, 'miser 2 rapporte plus que deux mises de 1');
+  let deux = P.creer({ ids: ['a'], jauges: { v: 4 }, pv: 2 });
+  deux = P.jouer(P.jouer(deux, 'juste', 1), 'juste', 1);
+  assert.equal(deux.xp, P.jouer(p, 'juste', 1).xp, 'répéter la même réponse ne rapporte rien');
+  const passee = P.jouer(p, 'vide');
+  assert.deepEqual(passee.vus, [], 'une question passée reste à découvrir');
+  assert.equal(passee.file[3], 'a', 'elle revient à la fin');
+  assert.equal(P.etoiles(passee), 2);
+  assert.equal(P.etoiles(P.jouer(p, 'juste')), 3);
+});
+
+test('le grade le plus haut se mérite, mais reste à portée', () => {
+  const duel = (m) => { const n = m.n || 8; let p = P.creer({ ids: Array.from({ length: n }, (_, i) => String(i)), jauges: { v: 4 }, pv: n }); while (!p.fini) p = P.jouer(p, 'juste', 1); return p.xp; };
+  const max = C.missions.reduce((s, m) => s + (m.type === 'duel' ? duel(m) : m.gain || 60), 0);
+  const seuil = C.grades[C.grades.length - 1][0];
+  assert.ok(seuil < max, 'atteignable sans jamais miser 2 : ' + seuil + ' / ' + max);
+  assert.ok(seuil > max * 0.5, 'pas donné : ' + seuil + ' / ' + max);
+});
+
 test('trois réponses justes d\'affilée réparent la jauge la plus basse', () => {
   let p = P.creer({ ids: ['a', 'b', 'c', 'd', 'e'], jauges: { x: 3, y: 3 }, pv: 9 });
   p = P.jouer(p, 'faux');

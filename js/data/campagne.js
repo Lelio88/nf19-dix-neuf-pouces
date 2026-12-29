@@ -9,8 +9,11 @@
   'use strict';
   const NF = (root.NF19 = root.NF19 || {});
   const duel = (id, acte, ch, titre, but, decor, intro, outro, prix, plus) => ({ id, acte, ch: [].concat(ch), type: 'duel', titre, but, decor, intro, outro, prix, n: 8, ...plus });
-  const labo = (id, acte, calc, titre, but, decor, intro, outro, prix) => ({ id, acte, type: 'atelier', route: '#calculs--' + calc, titre, but, decor, intro, outro, prix, besoin: 0.75,
-    objectif: 'trois calculs justes.', score: (s) => Math.min(1, ((s.calc[calc] || [0])[0]) / 4) });
+  const labo = (id, acte, calc, titre, but, decor, intro, outro, prix) => ({ id, acte, type: 'atelier', route: '#calculs--' + calc, titre, but, decor, intro, outro, prix, besoin: 0.7,
+    objectif: "trois justes d'affilée. Sans aucune faute : trois étoiles.",
+    /* Le compte repart de zéro à chaque entrée dans la mission : ni l'entraînement passé ni le hasard ne valident. */
+    debut: (s) => { const [r, n] = s.calc[calc] || [0, 0]; s.calc[calc] = [r, n, 0]; s.camp = { ...s.camp, fautes: n - r }; },
+    score: (s) => { const [r, n, suite] = s.calc[calc] || [0, 0, 0]; const f = n - r - (s.camp.fautes || 0); return (suite || 0) < 3 ? 0 : f <= 0 ? 1 : f <= 2 ? 0.9 : 0.75; } });
   const boss = (id, acte, ch, titre, but, decor, intro, outro, prix) => duel(id, acte, ch, titre, but, decor, intro, outro, prix, { chrono: true, n: 14 });
 
   NF.campagne = {
@@ -56,7 +59,7 @@
       labo('umask', 'systeme', 'umask', 'Le masque', 'Calcul de umask', 'terminal',
         [['murphy', "Et les fichiers créés cette nuit, qui les protège ? Mon masque. Il ne cache rien du tout."], ['ines', "Le umask retire des droits à la création. Un fichier part de 666, un dossier de 777."]],
         [['ines', "Masque remis. Ce qui naît cette nuit naît protégé."]],
-        ['Masque de soudeur', "Fichier : **666** moins les droits du masque. Dossier : **777** moins les droits du masque. `umask 022` donne 644 et 755."]),
+        ['Masque de soudeur', "Le masque **retire des bits**, il ne se soustrait pas. Fichier : 666 privé des droits du masque, dossier : 777. `umask 027` donne **640** (pas 637) et 750."]),
       duel('processus', 'systeme', 'processus', 'Les zombies', 'Processus et signaux', 'terminal',
         [['ines', "Le serveur rame. Regarde la liste des processus : certains sont morts, et personne ne les a enterrés."], ['murphy', "Un zombie n'est pas mort, il attend. Essaie donc de le tuer. J'adore quand on essaie."]],
         [['ines', "Un zombie disparaît quand son parent lit son code de fin. Tu ne peux pas tuer ce qui est déjà mort."], ['murphy', "Vous me gâchez mes meilleures blagues."]],
@@ -145,14 +148,14 @@
         [['bakari', "Les moniteurs remontent, chambre par chambre. Je vois tout l'étage."]],
         ['Passe-partout', "**Query** cible une partition par sa clé. **Scan** lit toute la table : lent et cher."]),
       labo('lecture', 'donnees', 'lecture', 'Dimensionner la lecture', 'Unités de lecture DynamoDB', 'coffre',
-        [['ines', "Combien d'unités de lecture faut-il ? Arrondis la taille au multiple de quatre kilo-octets supérieur, puis compte."]],
+        [['ines', "Combien d'unités de lecture faut-il ? Additionne d'abord tout ce que la requête lit, puis arrondis le total aux quatre kilo-octets supérieurs."]],
         [['ines', "Ni trop, ni trop peu. La table respire, et la facture aussi."]],
-        ['Jauge de lecture', "1 unité = une lecture **fortement cohérente** par seconde, jusqu'à **4 Ko**. La cohérence **à terme** coûte moitié moins."]),
+        ['Jauge de lecture', "1 unité = une lecture **fortement cohérente** par seconde, jusqu'à **4 Ko**. La cohérence **à terme** coûte moitié moins. Une Query **additionne**, puis arrondit."]),
       boss('boss-donnees', 'donnees', ['sgbd', 'oracle', 'privileges', 'nosql', 'dynamodb'], 'Murphy devant le coffre', "Face-à-face sur tout l'acte IV, chronométré", 'coffre',
         [['murphy', "Je n'ai plus de baie, plus de console, plus de nuage. Il me reste vos données. Et tout ce que vous avez oublié."], ['bakari', "J'ai un patient qui attend un traitement. S'il vous plaît, ne le laissez pas gagner."], ['ines', "Tu sais tout ça. Mise juste, et finis-en."]],
         [['bakari', "Le dossier est là. Le traitement est le bon. Merci. Vraiment."], ['murphy', "Bien joué. Mais je reviens toujours, vous savez. Le douze janvier, par exemple. À dix-sept heures."]],
         ['Baie D', "Acte IV rallumé : **SGBD, Oracle, NoSQL, DynamoDB**."]),
-      { id: 'aube', acte: 'donnees', type: 'lien', route: '#sujet', titre: "L'aube", but: 'Un sujet blanc complet', decor: 'aube', besoin: 0.5, objectif: 'au moins 10 sur 20 à un sujet blanc.',
+      { id: 'aube', acte: 'donnees', type: 'lien', route: '#sujet', seuils: [0.65, 0.8], gain: 250, titre: "L'aube", but: 'Un sujet blanc complet', decor: 'aube', besoin: 0.5, objectif: 'au moins 10 sur 20 à un sujet blanc.',
         score: (s) => Math.max(0, ...s.exams.map((e) => e.note / 20)), consigne: "Deux heures, des points négatifs, ta feuille A4 à côté de toi. Rends ta copie, puis reviens ici.", bouton: 'Commencer le sujet blanc',
         intro: [['ines', "Le jour se lève. Mon train arrive. Il reste une chose avant que je signe ton rapport : une nuit entière, d'une traite, sans mon aide."], ['murphy', "Deux heures. Points négatifs. Je serai dans chaque question où vous hésiterez."]],
         outro: [['ines', "Trente unités sur trente. Nord-7 n'a jamais été aussi vert. Je te laisse les clés."], ['bakari', "Personne ici ne saura ce que vous avez fait cette nuit. Moi, si."], ['murphy', "Très bien. J'irai hanter quelqu'un d'autre. Pour cette fois."]],

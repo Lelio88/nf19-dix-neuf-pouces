@@ -29,6 +29,7 @@
     const choix = h('div', { class: 'sc-choix' });
     const passer = h('button', { type: 'button', class: 'j-lien', onclick: () => sortir() }, 'Passer la scène');
     const pied = h('div', { class: 'sc-pied' }, passer, X.sons.bouton(), suite);
+    if (X.monde.ambiances) X.ambiance.jouer(X.monde.ambiances[mission.decor] || null);
     const scene = h('section', { class: 'scene', 'aria-label': mission.titre }, decor, h('div', { class: 'sc-boite' }, tete, h('div', { class: 'sc-texte' }, nom, dit, choix, pied)));
     let i = -1;
     let minuteur = null;

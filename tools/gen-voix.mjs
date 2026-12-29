@@ -59,7 +59,7 @@ async function doubler(r) {
   const ancienne = (X.voix || {})[r.id];
   if (!force && cache[r.id] === cle && existsSync(fichier) && ancienne) return [r.id, ancienne, cle, false];
   for (let essai = 1; ; essai++) {
-    try { await synthetiser(r, v, fichier); break; } catch (e) { if (essai === ESSAIS) throw new Error(r.id + ' : ' + e.message); }
+    try { await synthetiser(r, v, fichier); break; } catch (e) { if (essai === ESSAIS) throw new Error(r.id + ' : ' + e.message); await new Promise((ok) => setTimeout(ok, essai * 700)); /* le service refuse par rafales */ }
   }
   return [r.id, await duree(fichier), cle, true];
 }

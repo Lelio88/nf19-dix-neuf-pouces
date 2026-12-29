@@ -1,0 +1,128 @@
+/*
+ * arene.css — L'épreuve mise en scène : lieu en fond, adversaire en grand, coups, annonces, victoire.
+ * Structure commune aux trois jeux ; les couleurs viennent de css/monde.css.
+ * Tout mouvement est dans le bloc « no-preference » : sans lui, seuls les états changent.
+ */
+.fond { position: fixed; inset: 0; z-index: -1; background: #0c1114; }
+.fond svg { width: 100%; height: 100%; display: block; }
+.fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(8 12 15 / 0.62), rgb(8 12 15 / 0.38) 45%, rgb(8 12 15 / 0.74)); }
+.sur-fond > .bandeau { color: #fff; }
+.sur-fond > .bandeau :is(h1, p) { color: inherit; text-shadow: 0 1px 10px rgb(0 0 0 / 0.7); }
+.sur-fond > .bandeau :focus-visible { outline-color: #fff; }
+.en-mission :is(footer, .pied) { position: relative; }
+.boss .fond::after { background: radial-gradient(120% 90% at 78% 40%, rgb(70 6 0 / 0.32), rgb(8 4 6 / 0.86)); }
+.perdue .fond svg { filter: grayscale(0.85) brightness(0.55); }
+
+.ring { display: grid; gap: 1rem; }
+.geant { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: end; gap: 0 0.75rem; order: -1; }
+.gn-corps { grid-column: 1; grid-row: 1; margin-bottom: -1rem; }
+.gn-corps svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 8px 18px rgb(0 0 0 / 0.55)); }
+.gn-nom { display: none; }
+.gn-bulle { grid-column: 2; grid-row: 1; align-self: center; margin: 0; padding: 0.65rem 0.95rem; max-width: none; background: #fff; color: #14191c; border-radius: 1rem; font: 600 1.0313rem/1.35 var(--j-texte); position: relative; }
+.gn-bulle::before { content: ""; position: absolute; left: -0.55rem; bottom: 0.9rem; border: 0.4rem solid transparent; border-right-color: #fff; border-bottom-color: #fff; }
+.gn-note { background: rgb(12 17 20 / 0.88); color: #fff; }
+.gn-note::before { display: none; }
+
+/* Humeurs : les mêmes repères sur un visage dessiné et sur le masque de Murphy. */
+.sourire, .grimace { display: none; }
+[data-humeur="moque"] .bouche, [data-humeur="joie"] .bouche, [data-humeur="touche"] .bouche, [data-humeur="ko"] .bouche, [data-humeur="rage"] .bouche { display: none; }
+[data-humeur="moque"] .sourire, [data-humeur="joie"] .sourire { display: inline; }
+[data-humeur="touche"] .grimace, [data-humeur="ko"] .grimace, [data-humeur="rage"] .grimace { display: inline; }
+.sourcil, .yeux, .bouche { transform-box: fill-box; transform-origin: center; }
+[data-humeur="touche"] .yeux, [data-humeur="ko"] .yeux { transform: scaleY(0.25); }
+[data-humeur="touche"] .sourcil { transform: translateY(-5px); }
+[data-humeur="joie"] .sourcil { transform: translateY(-4px); }
+[data-humeur="moque"] .sg { transform: translateY(-6px) rotate(-8deg); }
+[data-humeur="moque"] .sd { transform: translateY(2px) rotate(6deg); }
+[data-humeur="rage"] .sg { transform: translateY(4px) rotate(18deg); }
+[data-humeur="rage"] .sd { transform: translateY(4px) rotate(-18deg); }
+[data-humeur="ko"] .gn-corps { opacity: 0.55; transform: translateY(8%) rotate(5deg); }
+[data-humeur="touche"] .gn-corps svg { filter: brightness(1.7) saturate(0.5) drop-shadow(0 0 14px #fff); }
+[data-humeur="rage"] .gn-corps svg { filter: drop-shadow(0 0 16px var(--j-mal)) drop-shadow(0 8px 18px rgb(0 0 0 / 0.55)); }
+
+/* Par-dessus la page */
+.projectile, .flottant, .confettis { position: fixed; z-index: 40; pointer-events: none; }
+.projectile { left: -1.6rem; top: -1.6rem; width: 3.2rem; height: 3.2rem; color: var(--j-vif); filter: drop-shadow(0 0 10px var(--j-vif)); }
+.projectile svg { width: 100%; height: 100%; display: block; }
+.flottant { font: 800 2.1rem/1 var(--j-titre); color: #fff; text-shadow: 0 2px 0 rgb(0 0 0 / 0.55), 0 0 16px rgb(0 0 0 / 0.6); transform: translate(-50%, -120%); white-space: nowrap; }
+.f-coup { color: #ff7a5c; font-size: 2.8rem; }
+.f-mal { color: #ff7a5c; }
+.f-bien { color: #7ee6a5; }
+.confettis { inset: 0; overflow: hidden; }
+.confettis i { position: absolute; top: -1.2rem; width: 0.6rem; height: 1rem; border-radius: 2px; background: var(--j-vif); }
+.confettis .c1 { background: #74c9ab; }
+.confettis .c2 { background: var(--j-mal); }
+.confettis .c3 { background: #fff; }
+
+/* Annonce d'un face-à-face */
+.annonce { display: grid; gap: 1rem; align-items: center; min-height: min(34rem, 70vh); align-content: center; }
+.annonce-texte { background: rgb(12 17 20 / 0.9); color: #fff; border: 2px solid rgb(255 255 255 / 0.2); border-radius: var(--j-rond-grand); padding: clamp(1.25rem, 4vw, 2.25rem); }
+.annonce-texte h1 { font: 800 clamp(2rem, 1.2rem + 3.6vw, 3.75rem)/1.02 var(--j-titre); margin: 0 0 0.8rem; color: #fff; max-width: none; }
+.annonce-texte p { margin: 0 0 0.5rem; color: #dbe3e2; }
+.annonce-texte p:first-child { color: var(--j-mal); font: 700 1.1rem/1.2 var(--j-titre); }
+.annonce-texte .j-actions { margin: 1.2rem 0 0; gap: 1.4rem; }
+.annonce-texte .j-fort { background: var(--j-vif); border-color: var(--j-vif); color: #10161a; }
+.annonce-texte :focus-visible { outline-color: #fff; }
+
+/* Victoire */
+.butin .etoiles i { display: inline-block; }
+.butin-barre { display: grid; grid-template-columns: auto minmax(4rem, 12rem) auto; gap: 0.75rem; align-items: center; justify-content: center; font-size: 0.9375rem; color: var(--j-encre-2); margin: 0 0 0.9rem; }
+.butin-barre b { height: 0.7rem; border-radius: 0.35rem; background: var(--j-creux); overflow: hidden; }
+.butin-barre i { display: block; height: 100%; background: var(--j-etoile); transform-origin: left; transform: scaleX(var(--v)); }
+
+.reglages h2 { font-family: var(--j-titre); }
+.volumes { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+.volumes label { display: grid; gap: 0.25rem; min-width: 10rem; }
+.volumes input { accent-color: var(--j-accent); width: 100%; min-height: 2rem; }
+
+@media (min-width: 62rem) {
+  .ring { grid-template-columns: minmax(0, 1fr) clamp(13rem, 24vw, 18rem); gap: 1.75rem; align-items: start; }
+  .geant { order: 0; grid-template-columns: minmax(0, 1fr); position: sticky; top: calc(var(--j-barre) + 5.5rem); gap: 0.9rem 0; }
+  .gn-bulle { grid-column: 1; grid-row: 1; justify-self: center; }
+  .gn-bulle::before { left: 50%; bottom: -0.75rem; border: 0.4rem solid transparent; border-top-color: #fff; border-right: 0; }
+  .gn-corps { grid-row: 2; margin: 0; }
+  .gn-nom { display: block; justify-self: center; margin: -0.9rem 0 0; padding: 0.3rem 0.9rem; border-radius: var(--j-rond); background: var(--j-hud); color: var(--j-hud-txt); font: 700 1.0625rem/1.2 var(--j-titre); position: relative; }
+  .annonce { grid-template-columns: clamp(15rem, 30vw, 24rem) minmax(0, 1fr); gap: 2.5rem; }
+  .annonce .geant { position: static; }
+}
+@media (max-width: 61.99rem) {
+  .hud-tete { display: none; }
+  .gagnee .geant { order: 1; }
+  .gagnee .gn-corps { margin: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gn-corps { transition: transform 0.25s, opacity 0.5s; }
+  .sourcil, .yeux { transition: transform 0.15s; }
+  .geant[data-humeur="neutre"] .gn-corps, .geant[data-humeur="joie"] .gn-corps { animation: respire 3.4s ease-in-out infinite; }
+  .geant[data-humeur="rage"] .gn-corps { animation: gronde 0.9s ease-in-out infinite; }
+  .geant[data-humeur="touche"] .gn-corps { animation: encaisse 0.5s; }
+  .geant[data-humeur="moque"] .gn-corps { animation: nargue 0.45s ease-in-out 3; }
+  .gn-bulle { animation: bulle 0.25s ease-out; }
+  .flottant { animation: envol 1.1s ease-out forwards; }
+  .secoue { animation: secoue 0.42s; }
+  .confettis i { animation: tombe var(--t) var(--d) cubic-bezier(0.3, 0.2, 0.7, 1) both; }
+  .butin .etoiles i.on { animation: etoile 0.5s backwards; }
+  .butin .etoiles i:nth-child(1) { animation-delay: 0.45s; }
+  .butin .etoiles i:nth-child(2) { animation-delay: 0.8s; }
+  .butin .etoiles i:nth-child(3) { animation-delay: 1.1s; }
+  .butin-barre i { animation: remplit 1s 0.5s backwards ease-out; }
+  .pv i { transition: transform 0.45s ease-out; }
+  .jauge.choc i.on:last-of-type, .hud-adv.choc { animation: secoue 0.4s; }
+  .chrono.urgent { animation: urgent 0.5s ease-in-out infinite alternate; }
+  .annonce .gn-corps { animation: surgit 0.6s cubic-bezier(0.2, 1.4, 0.5, 1) backwards; }
+  .annonce h1 { animation: frappe 0.5s 0.35s cubic-bezier(0.2, 1.5, 0.5, 1) backwards; }
+  @keyframes respire { 50% { transform: translateY(-5px); } }
+  @keyframes gronde { 50% { transform: translate(-3px, -4px) scale(1.03); } }
+  @keyframes encaisse { 15% { transform: translateX(26px) rotate(9deg); } 45% { transform: translateX(-10px) rotate(-5deg); } 100% { transform: none; } }
+  @keyframes nargue { 50% { transform: translate(-12px, -8px) rotate(-4deg); } }
+  @keyframes bulle { from { transform: scale(0.85); opacity: 0; } }
+  @keyframes envol { 0% { opacity: 0; transform: translate(-50%, -60%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -130%) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -290%) scale(1); } }
+  @keyframes secoue { 20%, 60% { transform: translateX(-9px); } 40%, 80% { transform: translateX(9px); } }
+  @keyframes tombe { to { transform: translate(var(--x), 108vh) rotate(var(--r)); } }
+  @keyframes etoile { 0% { transform: scale(0) rotate(-120deg); opacity: 0; } 65% { transform: scale(1.45) rotate(12deg); opacity: 1; } }
+  @keyframes remplit { from { transform: scaleX(0); } }
+  @keyframes urgent { to { box-shadow: 0 0 0 5px color-mix(in srgb, var(--ko) 45%, transparent); } }
+  @keyframes surgit { from { transform: translateX(-60%) scale(0.7); opacity: 0; } }
+  @keyframes frappe { from { transform: scale(1.7); opacity: 0; } }
+}

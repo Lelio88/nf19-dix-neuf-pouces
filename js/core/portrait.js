@@ -2,7 +2,8 @@
  * portrait.js — Dessine les personnages en SVG à partir d'une courte description.
  *
  * portrait({ peau, cheveux, coupe, habit, col, acc }) rend une chaîne SVG ; la classe « parle »
- * posée sur un parent anime la bouche. `coupe` : court, long, chignon, chauve, boucle, frange ;
+ * posée sur un parent anime la bouche, et l'attribut data-humeur (neutre, touche, moque, rage, ko,
+ * joie) change sourcils, yeux et bouche (css/arene.css). `coupe` : court, long, chignon, chauve, boucle, frange ;
  * `acc` : liste parmi lunettes, barbe, casque, robe, cravate, foulard, bonnet, micro.
  * `forme: 'masque'` : adversaire sans visage humain.
  */
@@ -42,14 +43,14 @@
       ${pose('robe')}${pose('cravate')}${pose('blouse')}${pose('foulard')}
       <circle cx="59" cy="106" r="9" fill="${o.peau}"/><circle cx="141" cy="106" r="9" fill="${o.peau}"/><path d="M60 88c0-28 16-42 40-42s40 14 40 42v18c0 28-18 46-40 46s-40-18-40-46z" fill="${o.peau}"/>
       ${pose('barbe')}<g class="yeux" fill="#15181c"><ellipse cx="82" cy="102" rx="4.5" ry="5.5"/><ellipse cx="118" cy="102" rx="4.5" ry="5.5"/></g>
-      <path d="M73 88c5-4 12-4 17-1M110 87c5-3 12-3 17 1" fill="none" stroke="${o.coupe === 'chauve' ? '#3b3330' : o.cheveux}" stroke-width="4" stroke-linecap="round"/>
-      <path d="M100 104l-4 14h7" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/><ellipse class="bouche" cx="100" cy="131" rx="11" ry="3.5" fill="#5e2326"/>
+      <g fill="none" stroke="${o.coupe === 'chauve' ? '#3b3330' : o.cheveux}" stroke-width="4" stroke-linecap="round"><path class="sourcil sg" d="M73 88c5-4 12-4 17-1"/><path class="sourcil sd" d="M110 87c5-3 12-3 17 1"/></g>
+      <path d="M100 104l-4 14h7" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/><ellipse class="bouche" cx="100" cy="131" rx="11" ry="3.5" fill="#5e2326"/><path class="sourire" d="M84 126c4 15 28 15 32 0-10 4-22 4-32 0z" fill="#5e2326"/><path class="grimace" d="M87 137c6-9 20-9 26 0" fill="none" stroke="#5e2326" stroke-width="4.5" stroke-linecap="round"/>
       ${(DEVANT[o.coupe] || DEVANT.court)(o.cheveux)}${pose('bonnet')}${pose('lunettes')}${pose('casque')}</svg>`;
   }
 
   /** Visage-écran : deux fentes, une ligne de voix, des bandes qui décrochent. */
   const masque = (o) => `<svg viewBox="0 0 200 220" class="masque" aria-hidden="true"><path d="M20 220c6-40 30-54 80-54s74 14 80 54z" fill="#0b0d0f"/><rect x="38" y="36" width="124" height="118" rx="14" fill="#0b0d0f" stroke="${o.col}" stroke-width="4"/>
-    <g fill="${o.col}"><path class="yeux" d="M58 78l30 8v12l-30-8zM142 78l-30 8v12l30-8z"/><path class="bouche" d="M62 126h76v7H62z"/></g><g fill="${o.col}" opacity=".28"><rect class="glitch" x="38" y="60" width="124" height="5"/><rect class="glitch g2" x="38" y="112" width="124" height="4"/></g><path d="M82 154h36v16H82z" fill="#1a1f23"/></svg>`;
+    <g fill="${o.col}"><path class="yeux" d="M58 78l30 8v12l-30-8zM142 78l-30 8v12l30-8z"/><path class="bouche" d="M62 126h76v7H62z"/><path class="sourire" d="M58 118l14 12h56l14-12v12l-14 12H72l-14-12z"/><path class="grimace" d="M62 138l12-12 13 12 13-12 13 12 13-12 12 12v7l-12-12-13 12-13-12-13 12-13-12-12 12z"/></g><g fill="${o.col}" opacity=".28"><rect class="glitch" x="38" y="60" width="124" height="5"/><rect class="glitch g2" x="38" y="112" width="124" height="4"/></g><path d="M82 154h36v16H82z" fill="#1a1f23"/></svg>`;
 
   X.portrait = (o) => (o.forme === 'masque' ? masque(o) : visage(o));
 })(typeof window !== 'undefined' ? window : globalThis);

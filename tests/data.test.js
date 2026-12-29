@@ -64,7 +64,7 @@ const isExampleIp = (ip) => /^(192\.0\.2|203\.0\.113)\./.test(ip) || /\.(0|255)$
 
 test('aucune adresse mail, clé ni adresse de machine réelle, tests compris', () => {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === '.git' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
-  walk(ROOT).filter((f) => !f.endsWith('.pdf')).forEach((f) => {
+  walk(ROOT).filter((f) => !/\.(pdf|mp3)$/.test(f)).forEach((f) => {
     const s = fs.readFileSync(f, 'utf8');
     FORBIDDEN.forEach((re) => assert.doesNotMatch(s, re, f));
     assert.deepEqual((s.match(IPV4) || []).filter((ip) => !isExampleIp(ip)), [], f);

@@ -10,6 +10,7 @@ Le final est un QCM à points négatifs avec une feuille A4 autorisée ; tout le
 | Rubrique | Contenu |
 | :--- | :--- |
 | Accueil | Une baie de serveurs : un chapitre par unité, une diode par question, et la prochaine étape conseillée |
+| Campagne | « La nuit de Murphy » : 30 missions scénarisées et doublées pour remettre une salle serveur en route. On mise 1 ou 2 à chaque réponse, comme face aux points négatifs |
 | Cours | 18 chapitres courts, avec les pièges |
 | Questions | 280 questions expliquées. On dit si l'on est sûr ; les erreurs reviennent |
 | Calculs | 12 exercices à valeurs aléatoires : umask, CIDR, politiques IAM, erreurs ORA, unités DynamoDB, factures |
@@ -40,4 +41,10 @@ Ajouter les nouvelles questions **à la fin** d'un chapitre : leur rang sert d'i
 node --test tests/*.test.js
 ```
 
-Les tests vérifient les moteurs de calcul, la forme des questions, les liens, et que la bonne réponse ne se devine pas à sa longueur.
+Les répliques sont doublées. Après avoir modifié l'histoire (`js/data/campagne.js`), relancer le doublage : il ne refait que les répliques changées. Il faut `edge-tts` (`pip install edge-tts`, le texte des répliques est envoyé au service vocal de Microsoft) et `ffmpeg`.
+
+```bash
+node tools/gen-voix.mjs
+```
+
+Les tests vérifient les moteurs de calcul, la forme des questions, les liens, les règles et l'histoire du jeu, et que la bonne réponse ne se devine pas à sa longueur.

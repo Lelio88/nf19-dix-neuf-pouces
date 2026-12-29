@@ -1,0 +1,5 @@
+{
+ "ines": { "voix": "fr-FR-DeniseNeural", "debit": "+4%", "hauteur": "+0Hz", "effet": "highpass=f=80,acompressor=threshold=-20dB:ratio=3,volume=1.2" },
+ "bakari": { "voix": "fr-FR-RemyMultilingualNeural", "debit": "+0%", "hauteur": "-4Hz", "effet": "highpass=f=80,acompressor=threshold=-20dB:ratio=3,volume=1.2" },
+ "murphy": { "voix": "fr-CA-ThierryNeural", "debit": "-4%", "hauteur": "-14Hz", "effet": "asetrate=24000*0.88,aresample=24000,atempo=1.08,flanger=delay=2:depth=2:speed=0.3,aecho=0.8:0.5:60|120:0.3|0.16,acompressor=threshold=-22dB:ratio=4,volume=1.4" }
+}

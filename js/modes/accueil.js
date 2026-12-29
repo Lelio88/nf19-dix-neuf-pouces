@@ -84,7 +84,7 @@
   NF.modes.accueil = (view) => {
     const [big, small] = countdown();
     const [title, why, href] = nextStep();
-    append(view, [
+    append(view, [NF.jeu.banniere(),
       h('header', { class: 'hero' },
         h('h1', null, 'NF19, ', h('span', { class: 'nobr' }, 'dix-neuf'), ' pouces'),
         h('p', { class: 'count' }, h('strong', null, big), ' ', small),

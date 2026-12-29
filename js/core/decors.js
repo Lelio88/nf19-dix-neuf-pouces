@@ -1,0 +1,31 @@
+/** decors.js — Les lieux de la nuit, dessinés en SVG : salle, terminal, nuage, coffre, aube. */
+(function (root) {
+  'use strict';
+  const NF = (root.NF19 = root.NF19 || {});
+  const svg = (s) => '<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">' + s + '</svg>';
+  const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+  const diode = (x, y, i) => `<circle class="dio" style="--d:${(i * 0.37) % 3}s" cx="${x}" cy="${y}" r="4" fill="${['#58e08a', '#ffd21a', '#58e08a', '#ff5a3c'][i % 4]}"/>`;
+  const baie = (x, y, w, n, k) => `<g><rect x="${x}" y="${y}" width="${w}" height="${n * 34 + 24}" rx="6" fill="#0c1013" stroke="#39434a" stroke-width="4"/>${rep(n, (i) => `<rect x="${x + 12}" y="${y + 12 + i * 34}" width="${w - 24}" height="27" rx="3" fill="${i % 3 ? '#1d252a' : '#263037'}"/><path d="M${x + 24} ${y + 26 + i * 34}h${w * 0.4}" stroke="#46525a" stroke-width="5" stroke-dasharray="7 5"/>${diode(x + w - 28, y + 26 + i * 34, i + k)}${diode(x + w - 44, y + 26 + i * 34, i * 2 + k)}`)}</g>`;
+
+  const D = {
+    salle: () => `<rect width="1200" height="700" fill="#11181c"/><path d="M0 560 420 400h360l420 160v140H0z" fill="#1b242a"/><path d="M0 0l420 120h360L1200 0z" fill="#0b1013"/>${rep(5, (i) => `<path d="M${420 + i * 90} 400 ${-60 + i * 330} 700" stroke="#2a363d" stroke-width="3"/>`)}
+      <path d="M470 60h260l30 26H440z" fill="#ffefb0" opacity=".85"/><path d="M440 86h320l180 420H260z" fill="#ffd21a" opacity=".07"/>${baie(40, 70, 230, 14, 0)}${baie(300, 130, 150, 9, 2)}${baie(760, 130, 150, 9, 1)}${baie(940, 70, 230, 14, 3)}
+      <path d="M270 120c60 60 0 140 60 170M940 150c-70 40-10 120-70 170" fill="none" stroke="#1a78d8" stroke-width="7"/><path d="M270 180c80 40 10 120 40 190M940 230c-60 30-10 90-60 130" fill="none" stroke="#ffd21a" stroke-width="7"/>`,
+    terminal: () => `<rect width="1200" height="700" fill="#0d1316"/><rect x="0" y="540" width="1200" height="160" fill="#1c262b"/>${baie(20, 40, 170, 14, 1)}${baie(1010, 40, 170, 14, 2)}
+      <path d="M560 540h80l20 40H540z" fill="#2a363d"/><rect x="270" y="50" width="660" height="430" rx="18" fill="#2a363d"/><rect x="290" y="70" width="620" height="390" rx="8" fill="#07130f"/>
+      <g fill="none" stroke="#4be08a" stroke-width="9" stroke-linecap="round" opacity=".9">${rep(9, (i) => `<path class="lig" style="--d:${i * 0.4}s" d="M320 ${108 + i * 37}h${[60, 210, 330, 140, 420, 260, 90, 380, 180][i]}" stroke-dasharray="${[40, 60, 90, 50, 120, 70, 90, 100, 60][i]} 18"/>`)}</g><rect class="dio" x="520" y="394" width="16" height="26" fill="#4be08a"/>
+      <path d="M290 70h620v390H290z" fill="#4be08a" opacity=".05"/>`,
+    nuage: () => `<rect width="1200" height="700" fill="#131c33"/><circle cx="960" cy="130" r="64" fill="#f5e9c6"/><circle cx="985" cy="115" r="56" fill="#131c33"/>${rep(40, (i) => `<circle cx="${(i * 197) % 1200}" cy="${(i * 83) % 340}" r="${1.5 + (i % 3)}" fill="#cfd9f2" opacity=".7"/>`)}
+      <g class="derive"><path d="M180 300c-60 0-70-80 0-90 10-70 120-80 140-10 60-20 100 40 60 80 20 20-10 40-40 30z" fill="#38507f"/><path d="M700 250c-70 0-80-90 0-100 14-80 140-90 160-10 70-24 110 44 70 90 20 24-10 44-50 34z" fill="#4a659c"/><path d="M430 420c-50 0-60-70 0-80 10-60 100-66 116-8 50-16 86 34 52 66 14 18-10 32-34 26z" fill="#5a78b3"/></g>
+      <g fill="none" stroke="#ffae4d" stroke-width="5" stroke-dasharray="12 12" class="flux"><path d="M250 240 C400 180 600 160 780 190"/><path d="M280 260 C330 340 400 350 480 370"/><path d="M790 220 C720 320 620 350 520 380"/></g><g fill="#ffae4d"><rect x="225" y="225" width="44" height="34" rx="6"/><rect x="775" y="175" width="44" height="34" rx="6"/><rect x="480" y="365" width="44" height="34" rx="6"/></g>
+      <path d="M0 600l120-60 90 30 60-110h140l40 90 150-40 60 60 130-100 160 40 110-60 180 90v160H0z" fill="#0b1020"/>${rep(16, (i) => `<rect x="${290 + (i % 4) * 28}" y="${490 + Math.floor(i / 4) * 34}" width="14" height="18" fill="${i % 3 ? '#ffd98a' : '#26304a'}"/>`)}`,
+    coffre: () => `<rect width="1200" height="700" fill="#1b1420"/><path d="M0 560h1200v140H0z" fill="#2a1f30"/>${rep(7, (i) => `<path d="M${i * 200} 0v560" stroke="#2a1f30" stroke-width="10"/>`)}
+      <circle cx="600" cy="300" r="238" fill="#322739"/><circle cx="600" cy="300" r="205" fill="#4a3b53" stroke="#6b5876" stroke-width="10"/><circle cx="600" cy="300" r="140" fill="#322739"/>${rep(12, (i) => `<circle cx="${600 + 172 * Math.cos(i * 0.5236)}" cy="${300 + 172 * Math.sin(i * 0.5236)}" r="12" fill="#8c7898"/>`)}
+      <g class="roue"><g stroke="#ff9ac8" stroke-width="15" stroke-linecap="round"><path d="M600 205v190M505 300h190M533 233l134 134M667 233 533 367"/></g><circle cx="600" cy="300" r="38" fill="#ff9ac8"/><circle cx="600" cy="300" r="17" fill="#322739"/></g>
+      ${[80, 950].map((x) => rep(3, (i) => `<g><path d="M${x} ${190 + i * 120}v70c0 40 170 40 170 0v-70z" fill="#4a3b53"/><ellipse cx="${x + 85}" cy="${190 + i * 120}" rx="85" ry="26" fill="#8c7898"/><circle class="dio" style="--d:${i * 0.6}s" cx="${x + 85}" cy="${250 + i * 120}" r="7" fill="#58e08a"/></g>`)).join('')}`,
+    aube: () => `<defs><linearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4d7a"/><stop offset=".55" stop-color="#e98a5b"/><stop offset="1" stop-color="#ffd98a"/></linearGradient></defs><rect width="1200" height="700" fill="url(#ciel)"/><circle class="lever" cx="820" cy="470" r="90" fill="#fff0c2"/>
+      <path d="M0 520l200-50 240 40 260-60 220 50 280-40v240H0z" fill="#5a3d52"/><path d="M120 560V330h260v230zM400 560V250h170v310zM590 560V380h300v180z" fill="#2a2233"/>${rep(24, (i) => `<rect x="${140 + (i % 6) * 38}" y="${350 + Math.floor(i / 6) * 48}" width="22" height="28" fill="#ffd98a"/>`)}<path d="M720 415h20v-20h24v20h20v24h-20v20h-24v-20h-20z" fill="#ff5a3c"/>${rep(8, (i) => `<rect x="${425 + (i % 2) * 66}" y="${280 + Math.floor(i / 2) * 64}" width="50" height="34" fill="#58e08a"/>`)}
+      <path d="M0 560h1200v140H0z" fill="#1c1722"/><path d="M0 640h1200" stroke="#6b5876" stroke-width="8"/><g class="train"><path d="M-20 590h380c40 0 60 20 70 44H-20z" fill="#ffd21a"/><path d="M0 600h300v18H0z" fill="#1c1722"/></g>`,
+  };
+  NF.decor = (nom) => svg((D[nom] || D.salle)());
+})(typeof window !== 'undefined' ? window : globalThis);

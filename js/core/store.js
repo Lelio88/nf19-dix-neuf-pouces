@@ -16,7 +16,7 @@
   const KEY = 'nf19-dix-neuf-pouces';
   const DAY = 86400000;
   const DELAY = [0, 1, 2, 4, 6];
-  const defaults = () => ({ version: 1, read: {}, q: {}, calib: { sur: [0, 0], doute: [0, 0] }, calc: {}, penalty: 0.5, used: {}, exams: [], draft: null, sheet: { notes: '', hidden: {} }, theme: null });
+  const defaults = () => ({ version: 1, camp: {}, read: {}, q: {}, calib: { sur: [0, 0], doute: [0, 0] }, calc: {}, penalty: 0.5, used: {}, exams: [], draft: null, sheet: { notes: '', hidden: {} }, theme: null });
   const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
   const same = (model, value) => (Array.isArray(model) ? Array.isArray(value) : isObject(model) ? isObject(value) : model === null || typeof model === typeof value);
 

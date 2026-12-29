@@ -1,0 +1,48 @@
+/* monde.css — « La nuit de Murphy » : la carte est une baie, la mission en cours est sous tension. */
+:root {
+  --j-titre: var(--titre); --j-texte: var(--texte); --j-rond: 0.3rem; --j-rond-grand: 0.4rem; --j-barre: 3.5rem;
+  --j-fond: var(--tole); --j-carte: var(--panneau); --j-creux: var(--creux); --j-ligne: var(--ligne); --j-encre: var(--encre); --j-encre-2: var(--encre-2);
+  --j-accent: #1c2124; --j-accent-txt: #ffd21a; --j-vif: #ffd21a; --j-focus: #1a5aa8; --j-etoile: #a36a00; --j-mal: #ff5a3c;
+  --j-hud: #262b2e; --j-hud-txt: #eef0ee; --j-ok: var(--ok-fond); --j-ko: var(--ko-fond);
+}
+[data-theme="nuit"] { --j-accent: #ffd21a; --j-accent-txt: #16181a; --j-focus: #ffd21a; --j-etoile: #ffd21a; --j-hud: #0b0d0e; }
+:is(.affiche, .acte, .j-page, .scene, .banniere, .butin) :is(h1, h2, .et-nom strong, .enonce) { font-stretch: 112%; }
+.jauge { --c-jauge: #58e08a; }
+
+.chemin { background: var(--chassis); border: 0.9rem solid var(--chassis-2); border-block-width: 1.1rem; border-radius: 0.4rem; --amp: 0%; --pas: 4.25rem; }
+.sentier { display: none; }
+.etape { padding: 0 0.4rem; border-bottom: 2px solid #0b0d0e; }
+.et-lien { width: 100%; height: calc(100% - 0.5rem); padding: 0 0.9rem 0 0.4rem; background: #353d41; border-radius: 0.2rem; color: #eef0ee; }
+.e-close .et-lien { background: #1c2124; }
+.et-nom { background: none; }
+.et-nom small { color: #c3cbc8; }
+.et-point, .t-boss .et-point { width: 3rem; height: 2.4rem; border-radius: 0.2rem; transform: none; background: #ffd21a; border-color: #ffd21a; color: #16181a; font-size: 1.05rem; }
+.t-boss .et-point { background: #ff5a3c; border-color: #ff5a3c; color: #16181a; }
+.t-boss .et-point::after { content: none; }
+.e-close .et-point { background: transparent; border: 2px dashed #6d787c; color: #c3cbc8; }
+.e-faite .et-point { background: #58e08a; border-color: #58e08a; color: #0b1a11; }
+.e-ouverte .et-lien { background: #4b4417; }
+.e-ouverte .et-point, .t-boss.e-ouverte .et-point { box-shadow: none; animation: none; background: #ffd21a; border-color: #ffd21a; color: #16181a; }
+.etape .etoiles i { color: #6d787c; }
+.etape .etoiles i.on { color: #ffd21a; }
+.acte :focus-visible { outline-color: #ffd21a; outline-offset: -3px; }
+.pion { right: 1.4rem; width: 1.75rem; color: #ffd21a; pointer-events: none; }
+@media (max-width: 34rem) { .chemin { --pas: 5rem; border-width: 0.45rem; } .et-point, .t-boss .et-point { width: 2.6rem; } .pion { right: 0.6rem; width: 1.25rem; } .et-lien { padding-right: 0.4rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .dio { animation: dio 2.2s steps(2) infinite; animation-delay: calc(var(--d, 0s) * -1); }
+  .lig { stroke-dashoffset: 700; animation: lig 6s linear infinite; animation-delay: calc(var(--d) * -1); }
+  .derive { animation: derive 18s ease-in-out infinite alternate; }
+  .flux { animation: flux 1.4s linear infinite; }
+  .roue { transform-origin: 600px 300px; animation: roue 14s ease-in-out infinite alternate; }
+  .lever { animation: lever 9s ease-out both; }
+  .train { animation: train 7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .pion svg { animation: pouls 1.2s ease-in-out infinite; }
+  @keyframes dio { 50% { opacity: 0.2; } }
+  @keyframes lig { to { stroke-dashoffset: 0; } }
+  @keyframes derive { to { transform: translateX(50px); } }
+  @keyframes flux { to { stroke-dashoffset: -48; } }
+  @keyframes roue { to { transform: rotate(135deg); } }
+  @keyframes lever { from { transform: translateY(130px); } }
+  @keyframes train { from { transform: translateX(-460px); } }
+  @keyframes pouls { 50% { opacity: 0.35; } }
+}

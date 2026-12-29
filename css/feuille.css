@@ -1,0 +1,56 @@
+/*
+ * feuille.css — La feuille A4 : aperçu à taille réelle et impression.
+ * Le papier reste blanc dans les deux thèmes : l'aperçu montre ce qui sortira. Les
+ * couleurs de partie sont assez foncées pour rester lisibles en noir et blanc.
+ */
+.sheet-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem 2rem; }
+.sheet-form > div { display: grid; gap: 0.4rem; align-content: start; }
+.sheet-form label[for] { font-weight: 700; }
+.sheet-form textarea { width: 100%; resize: vertical; }
+.sheet-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.sheet-form legend { font: 700 1.0625rem var(--titre); padding: 0; }
+.toggle { display: flex; align-items: center; gap: 0.6rem; min-height: 2rem; cursor: pointer; }
+.toggle input { width: 1.1rem; height: 1.1rem; accent-color: var(--c-systeme); flex: none; }
+
+.pages { display: grid; gap: 2rem; margin-top: 2rem; }
+.a4-scroll { overflow-x: auto; }
+.a4 { --c-systeme: #1a5aa8; --c-virtuel: #7a3aa6; --c-cloud: #a34700; --c-donnees: #a8246a; display: flex; flex-direction: column; width: 210mm; height: 297mm; padding: 5mm; margin: 0 auto; background: #fff; color: #000; overflow: hidden; font: var(--crib, 7pt)/1.2 var(--texte); border: 1px solid var(--ligne); }
+.a4 .fam-systeme { --cable: var(--c-systeme); }
+.a4 .fam-virtuel { --cable: var(--c-virtuel); }
+.a4 .fam-cloud { --cable: var(--c-cloud); }
+.a4 .fam-donnees { --cable: var(--c-donnees); }
+.strip { display: flex; align-items: center; gap: 1.5mm; margin-bottom: 1.5mm; font-weight: 700; }
+.strip strong { font: 750 1.3em/1 var(--titre); }
+.strip span { background: var(--cable); color: #fff; padding: 0.3mm 1.5mm; border-radius: 0.5mm; }
+.strip i { flex: 1; }
+.cols { flex: 1; min-height: 0; columns: 3; column-gap: 3mm; column-fill: auto; column-rule: 0.15mm solid #aaa; }
+.crib { margin: 0 0 1.3mm; }
+.crib h3 { font: 700 1.1em/1.35 var(--titre); font-stretch: 100%; margin: 0 0 0.4mm; padding: 0 1mm 0 0; background: var(--cable); color: #fff; break-after: avoid; }
+.crib h3 b { display: inline-block; min-width: 4mm; margin-right: 1mm; padding: 0 0.8mm; background: #000; text-align: center; }
+.crib p { margin: 0 0 0.4mm; max-width: none; overflow-wrap: anywhere; orphans: 2; widows: 2; }
+.crib p strong, .crib td strong { color: var(--cable); }
+.a4 .fam-aide { --cable: #2b3033; }
+.crib code { background: none; padding: 0; font-size: 0.92em; font-weight: 600; line-height: 0; }
+.crib code span { white-space: nowrap; }
+.crib table { font-size: 1em; line-height: 1.16; margin: 0 0 0.6mm; border: 0.15mm solid #888; break-inside: avoid; }
+.crib th, .crib td { min-width: 0; padding: 0 0.7mm; border: 0.1mm solid #aaa; }
+.crib th { font: 700 0.95em/1.2 var(--texte); background: #e9ebe9; color: #000; }
+.crib th:empty { background: #fff; }
+.crib.mine h3 { background: #ffd21a; color: #000; padding-left: 1mm; }
+.crib.index h3 { background: #000; padding-left: 1mm; }
+.crib.index span { white-space: nowrap; margin-right: 1.6mm; }
+.crib.index p { line-height: 1.4; }
+.crib.index p b { color: #a8246a; }
+
+@media (max-width: 52rem) { .sheet-form { grid-template-columns: minmax(0, 1fr); } }
+
+@page { size: A4; margin: 0; }
+@media print {
+  body { background: #fff; }
+  .bar, .skip, .no-print { display: none !important; }
+  main { max-width: none; margin: 0; padding: 0; }
+  .pages { display: block; margin: 0; }
+  .a4-scroll { overflow: visible; break-after: page; }
+  .a4-scroll:last-child { break-after: auto; }
+  .a4 { border: 0; margin: 0; height: 296.5mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

@@ -1,0 +1,102 @@
+/** donnees-b.js — Chapitres CM10 et CM11 : NoSQL et DynamoDB. Forme : voir systeme-a.js. */
+(function (root) {
+  'use strict';
+  const NF = (root.NF19 = root.NF19 || {});
+  const add = (...chapters) => { NF.cours = (NF.cours || []).concat(chapters); };
+
+  add({
+    id: 'nosql', fam: 'donnees', title: "NoSQL : quoi, pourquoi, quand", src: 'CM10',
+    lead: "Le relationnel va bien. C'est le répartir sur dix machines qui coûte cher.",
+    blocks: [
+      { t: 'p', s: "Grandir **verticalement** : une plus grosse machine. **Horizontalement** : plus de machines, et des données réparties. Une base relationnelle répartie perd ses forces : la jointure devient un transfert réseau, la transaction une **validation à deux phases** (2PC) où tout le monde attend la machine la plus lente." },
+      { t: 'p', s: "Deux articles fondateurs : **BigTable** (Google, 2006 : répartir par plages de clés) et **Dynamo** (Amazon, 2007 : répartir par **hachage**, répliquer, accepter des versions). NoSQL se lit *Not only SQL* : il **s'ajoute** au relationnel." },
+      { t: 'table', head: ['Ce qu\'on relâche', 'Ce qu\'on achète'], rows: [["Schéma déclaré (il passe dans le code)", "Échelle horizontale"], ["Jointures", "Latence prévisible"], ["Transactions sur plusieurs objets", "Disponibilité pendant les pannes"], ["Cohérence immédiate", "Souplesse du modèle"], ["Langage standard", "Coût à l'usage"]] },
+      { t: 'h', s: "Cohérence" },
+      { t: 'p', s: "**À terme** (BASE) : les répliques finiront d'accord ; en attendant, une lecture peut rendre l'ancienne valeur. **Forte** : une lecture voit la dernière écriture. Ce n'est pas la base qui décide, c'est la **donnée et le coût d'une erreur** : le nombre de lits affichés supporte deux secondes de retard, l'administration d'un médicament non." },
+      { t: 'list', items: ["**CAP** : quand le réseau est coupé (P), il faut choisir entre cohérence (C, refuser de répondre) et disponibilité (A, répondre peut-être périmé). Les partitions arrivent : « CA » n'existe pas en réparti.", "**PACELC** : et le reste du temps (E), choisir entre latence (L) et cohérence (C)."] },
+      { t: 'h', s: "Les quatre familles" },
+      { t: 'table', head: ['Famille', 'On y accède par', 'Pour', 'Contre', 'Produits'], rows: [
+        ['**Clé-valeur**', "La clé, rien d'autre", "Sessions, cache, compteurs, paniers", "Toute question hors clé", "Redis, Valkey, ElastiCache"],
+        ['**Documents**', "La clé ou un champ indexé", "Objets hétérogènes lus entiers : dossier, catalogue", "Relations, montants partagés", "MongoDB, DocumentDB"],
+        ['**Colonnes larges**', "Clé de partition et plage", "Écritures massives, séries temporelles", "Jointures, petits volumes", "Cassandra, HBase, Keyspaces"],
+        ['**Graphes**', "Un parcours de relations", "Fraude, recommandations, chemins", "Agrégats de masse, répartition", "Neo4j, Neptune"]] },
+      { t: 'trap', s: "**Colonnes larges** (Cassandra, OLTP réparti) n'est pas **stockage en colonnes** (Redshift, ClickHouse, OLAP)." },
+      { t: 'h', s: "Choisir : cinq questions, dans l'ordre" },
+      { t: 'p', s: "1. La **forme** des données. 2. Les **accès** : connus et par clé, ou imprévisibles ? 3. La **cohérence** : que coûte une lecture périmée ? 4. L'**échelle**. 5. L'**équipe**, le coût, la règle." },
+      { t: 'p', s: "Rester en relationnel si les données sont liées, les transactions touchent plusieurs entités, les questions sont imprévisibles, le volume tient sur une machine. Plusieurs bases côte à côte, chacune pour une raison : **persistance polyglotte**." },
+    ],
+    qcm: [
+      { q: "Quelle est la cause première de la naissance du NoSQL ?", c: ["Le coût de répartir une base relationnelle", "La lenteur de SQL sur une machine", "Le prix des licences Oracle", "L'absence de transactions dans le langage SQL"], why: "Jointures et transactions deviennent coûteuses entre plusieurs machines." },
+      { q: "Que signifie la cohérence à terme ?", c: ["Une lecture peut rendre, un moment, l'ancienne valeur", "Les données sont vérifiées chaque nuit", "Une écriture peut être perdue si deux clients écrivent ensemble", "Les transactions ont une durée limitée"], why: "Les répliques convergent en quelques millisecondes ou secondes." },
+      { q: "Selon CAP, que choisit-on pendant une partition réseau ?", c: ["Cohérence ou disponibilité", "Cohérence ou latence", "Partition ou disponibilité", "Durabilité ou isolation"], why: "P n'est pas une option. Le choix entre latence et cohérence, hors panne, c'est PACELC." },
+      { q: "Pendant une partition, une réplique refuse de répondre tant qu'elle ne peut pas vérifier. Elle privilégie :", c: ["la cohérence", "la disponibilité", "la latence", "la tolérance au partitionnement"], why: "Répondre avec une valeur peut-être périmée serait choisir la disponibilité." },
+      { q: "Quelle famille pour des sessions qui expirent la nuit ?", c: ["Clé-valeur", "Graphes", "Colonnes larges", "Relationnel"], why: "Accès par identifiant, valeur lue entière, expiration native." },
+      { q: "Quelle famille pour un an de mesures de capteurs, lues par lit et par plage de temps ?", c: ["Colonnes larges", "Documents", "Clé-valeur", "Graphes"], why: "Partition (lit, jour), tri par horodatage : la lecture est contiguë." },
+      { q: "Trouver les soignants en contact avec un patient à trois degrés : quelle famille ?", c: ["Graphes", "Documents", "Colonnes larges", "Clé-valeur"], why: "La question porte sur des relations, à profondeur variable." },
+      { q: "Calculer la durée moyenne de séjour par service sur cinq ans relève de :", c: ["un entrepôt de données", "une base clé-valeur", "une base de graphes", "une base de documents"], why: "Un agrégat de masse : OLAP. C'est le besoin qui n'entre dans aucune des quatre familles." },
+      { q: "Quelle différence entre Cassandra et Redshift ?", c: ["Cassandra écrit en masse, Redshift analyse", "Cassandra est un entrepôt, Redshift non", "Redshift est une base de documents", "Les deux sont des bases de graphes"], why: "Colonnes larges d'un côté, stockage en colonnes de l'autre." },
+      { q: "Pourquoi la validation à deux phases coûte-t-elle cher ?", c: ["Toutes les machines attendent, verrous tenus", "Elle double le volume stocké sur chaque machine", "Elle interdit les index", "Elle chiffre chaque message"], why: "Et si le coordinateur tombe, les autres restent bloquées." },
+      { q: "Une base de documents est dite « sans schéma ». En réalité, le schéma :", c: ["existe, dans le code qui lit", "n'existe nulle part", "est déduit par le SGBD", "est stocké dans chaque index"], why: "Deux documents peuvent différer, mais le programme attend bien certains champs." },
+      { q: "Quels signaux disent de rester en relationnel ?", c: ["Des questions imprévisibles", "Des transactions sur plusieurs entités", "Des millions d'écritures par seconde", "Un accès toujours par la même clé"], ok: 2, why: "Les deux autres plaident pour le NoSQL." },
+      { q: "Quelle question de la grille oublie-t-on le plus, alors qu'elle cause les accidents ?", c: ["La cohérence", "L'échelle", "La forme des données", "Le coût"], why: "On commence trop souvent par l'échelle, qui ne concerne qu'une minorité de projets." },
+      { q: "Comment Dynamo (2007) répartit-il les données ?", c: ["Par hachage de la clé", "Par plages de clés triées", "Par ordre d'arrivée", "Par taille des objets"], why: "Les plages de clés, c'est BigTable." },
+      { q: "Qu'appelle-t-on persistance polyglotte ?", c: ["Plusieurs bases, chacune pour un besoin nommé", "Une base unique qui parle plusieurs langages de requête", "Une base traduite en plusieurs langues", "Une sauvegarde sur plusieurs supports"], why: "ClinicCloud finit avec quatre familles pour cinq besoins." },
+      { q: "Pour quelle donnée la lecture forte est-elle nécessaire ?", c: ["Le stock d'un stupéfiant en pharmacie", "Le nombre de personnes en salle d'attente", "La courbe affichée d'un capteur", "Le nombre de vues d'un article"], why: "On regarde ce que coûte une erreur." },
+    ],
+  });
+
+  add({
+    id: 'dynamodb', fam: 'donnees', title: "DynamoDB", src: 'CM11',
+    lead: "La clé décide de tout : de la machine, de la vitesse et de la facture.",
+    blocks: [
+      { t: 'p', s: "Service **clé-valeur et documents**, entièrement géré : ni instance, ni version, ni port, ni utilisateur de base. Les données sont sur SSD, répliquées sur **trois zones**. Les droits passent par **IAM**." },
+      { t: 'h', s: "Le modèle" },
+      { t: 'list', items: [
+        "**Table** > **élément** (400 Ko au plus) > **attributs** typés. Seule la clé est déclarée, et elle **ne change plus**.",
+        "Clé **simple** : clé de partition. Clé **composite** : clé de partition + clé de tri ; c'est le couple qui est unique.",
+        "La clé de **partition** est **hachée** : elle choisit la machine. La clé de **tri** ordonne les éléments d'une même partition.",
+        "Une partition : environ 10 Go, 3 000 unités de lecture et 1 000 d'écriture par seconde.",
+        "**Partition chaude** : une clé à peu de valeurs concentre le trafic. Remède : clé plus fine (`LitID#Jour`), suffixe de répartition, ou agrégation."] },
+      { t: 'h', s: "Lire" },
+      { t: 'table', head: ['Opération', 'Il faut', 'On paie'], rows: [['**GetItem**', "La clé complète", "L'élément"], ['**Query**', "`=` sur la partition ; condition facultative sur le tri", "Ce qui est lu, **avant filtre**"], ['**Scan**', "Rien", "**Toute la table**"]] },
+      { t: 'p', s: "Sur la clé de tri : `=`, `<`, `>`, `BETWEEN`, `begins_with`, mais **pas** `contains`. Un filtre réduit ce qui revient, **pas ce qui est payé**. Pages de 1 Mo : `LastEvaluatedKey` dit qu'il en reste." },
+      { t: 'h', s: "Payer" },
+      { t: 'table', head: ['Unité', 'Vaut'], rows: [['Lecture', "4 Ko en lecture **forte**, 8 Ko **à terme** (donc moitié prix)"], ['Écriture', "1 Ko ; +1 par index global"], ['Transaction', "× 2"]] },
+      { t: 'p', s: "Mode **à la demande** (charge imprévisible) ou **provisionné** (charge stable). Lecture à terme par défaut." },
+      { t: 'link', href: '#calculs--lecture', s: "S'exercer sur les unités" },
+      { t: 'h', s: "Les index secondaires" },
+      { t: 'table', head: ['', 'Local (LSI)', 'Global (GSI)'], rows: [['Clé de partition', "La même", "Une autre"], ['Création', "Avec la table seulement", "À tout moment"], ['Lecture forte', "Possible", "**Impossible**"], ['Limite', "5", "20"], ['Capacité', "Celle de la table", "La sienne"]] },
+      { t: 'p', s: "Un index est une **copie**. Projection : `KEYS_ONLY`, `INCLUDE`, `ALL`. On modélise **à partir des questions** : les lister, choisir GetItem ou Query, en déduire les clés, accepter la duplication." },
+      { t: 'h', s: "Écrire" },
+      { t: 'list', items: [
+        "**PutItem** écrit l'élément entier et **écrase sans prévenir**.",
+        "**UpdateItem** modifie des attributs (`SET`, `REMOVE`, `ADD`) et crée l'élément s'il manque ; `ADD` est un compteur atomique.",
+        "**Écriture conditionnelle** (`attribute_not_exists`, `Version = :lue`) : le vrai verrou. Si la condition est fausse : `ConditionalCheckFailedException`.",
+        "**Transaction** : 100 opérations au plus, tout ou rien, même région. `BatchWriteItem`, lui, n'est pas atomique.",
+        "**TTL** : suppression gratuite, mais avec un retard qui peut atteindre quelques jours : filtrer les expirés à la lecture."] },
+      { t: 'trap', s: "**PartiQL** a la syntaxe de SQL, sans jointure ni agrégat. Un `SELECT` sans égalité sur la clé de partition est un **Scan**." },
+      { t: 'p', s: "**Oui** pour des accès connus et par clé, une charge irrégulière, aucune exploitation. **Non** pour l'analyse, les questions imprévues, les transactions fréquentes entre entités, les écritures très fines et très nombreuses." },
+    ],
+    qcm: [
+      { q: "Que détermine la clé de partition ?", c: ["La partition où l'élément est stocké", "L'ordre des éléments dans toute la table", "Le nom de la table", "La durée de vie de l'élément"], why: "Par hachage. L'ordre dans une partition vient de la clé de tri." },
+      { q: "Que faut-il au minimum pour une Query ?", c: ["Une égalité sur la clé de partition", "La clé primaire complète", "Une condition sur la clé de tri seulement", "Un index global"], why: "La condition sur le tri est facultative. GetItem, lui, exige la clé complète." },
+      { q: "Un Scan filtré parcourt un million d'éléments et en renvoie dix. Que paie-t-on ?", c: ["Le million d'éléments lus", "Les dix éléments renvoyés", "Une unité par page renvoyée", "Rien si le filtre est simple"], why: "Le filtre s'applique après la lecture." },
+      { q: "Quelle condition n'est pas permise sur une clé de tri ?", c: ["contains", "BETWEEN", "begins_with", ">="], why: "Les éléments sont triés : seules les plages contiguës sont possibles." },
+      { q: "Une lecture à terme coûte, par rapport à une lecture forte :", c: ["la moitié", "le double", "le même prix", "le quart"], why: "0,5 unité par 4 Ko au lieu d'une." },
+      { q: "Quel index peut-on ajouter à une table existante ?", c: ["Un index global (GSI)", "Un index local (LSI)", "Les deux", "Aucun"], why: "Le LSI se crée avec la table, et partage sa clé de partition." },
+      { q: "Peut-on faire une lecture forte sur un index global ?", c: ["Non, il est toujours lu à terme", "Oui, au double du prix", "Oui, si l'index a la projection ALL", "Non, sauf en provisionné"], why: "Un index local le permet." },
+      { q: "Deux soignants font un PutItem sur le même lit à la même seconde. Que se passe-t-il ?", c: ["Le second écrase le premier, sans erreur", "Le second reçoit une erreur", "Les deux versions sont gardées, à toi de choisir", "DynamoDB fusionne les attributs"], why: "Il faut une condition, par exemple `attribute_not_exists(PatientID)`." },
+      { q: "Comment garantir qu'un médicament n'est administré qu'une fois ?", c: ["Par une écriture conditionnelle", "Par une lecture forte avant l'écriture", "Par un Scan de contrôle", "Par un TTL court"], why: "Entre la lecture et l'écriture, une autre personne peut agir. La condition est vérifiée au moment d'écrire." },
+      { q: "Quelle clé de partition crée une partition chaude pour des mesures de capteurs ?", c: ["Jour", "LitID#Jour", "LitID#Capteur", "Un identifiant aléatoire"], why: "Tout le monde écrit sur la partition d'aujourd'hui." },
+      { q: "Quelle est la taille maximale d'un élément ?", c: ["400 Ko", "1 Mo", "4 Ko", "10 Go"], why: "1 Mo est la taille d'une page, 10 Go celle d'une partition. Les gros documents vont dans S3." },
+      { q: "Cette requête est-elle une Query ou un Scan ? La clé est (MedecinID, DateHeure).", code: "SELECT * FROM Consultations\nWHERE Motif = 'urgence'", c: ["Un Scan, Motif n'est pas la clé", "Une Query, il y a une égalité", "Une Query sur l'index par défaut", "Un GetItem, il y a une condition"], why: "Pas d'égalité sur la clé de partition : toute la table est lue." },
+      { q: "Que renvoie `SELECT COUNT(*) FROM Consultations` en PartiQL ?", c: ["Une erreur, les agrégats sont refusés", "Le nombre d'éléments, gratuitement", "Le nombre d'éléments, au prix d'un Scan", "Le nombre de partitions"], why: "Ni agrégat, ni jointure, ni GROUP BY." },
+      { q: "Un élément a dépassé sa date de TTL. Est-il supprimé aussitôt ?", c: ["Non, cela peut prendre quelques jours", "Oui, à la seconde près", "Oui, dès la prochaine lecture de l'élément", "Non, il faut lancer un Scan"], why: "La suppression est gratuite, mais différée : l'application filtre." },
+      { q: "Qui contrôle l'accès aux données d'une table DynamoDB ?", c: ["Des politiques IAM", "Des GRANT et des rôles SQL", "Un groupe de sécurité", "Un fichier de mots de passe"], why: "Il n'y a pas d'utilisateur de base. IAM peut descendre jusqu'à la clé de partition." },
+      { q: "Quelles affirmations sur les transactions DynamoDB sont justes ?", c: ["Elles coûtent deux fois plus d'unités", "Elles sont limitées à 100 opérations", "Elles peuvent rester ouvertes entre deux appels", "Elles sont identiques à BatchWriteItem"], ok: 2, why: "Tout part en un seul appel. BatchWriteItem n'est pas atomique." },
+      { q: "Par quoi commence la modélisation d'une table DynamoDB ?", c: ["La liste des questions à poser", "Le schéma entité-association", "La normalisation des tables", "Le choix du mode de capacité"], why: "L'inverse du relationnel : les accès d'abord, les clés ensuite." },
+      { q: "Pour quel besoin DynamoDB est-il un mauvais choix ?", c: ["Des rapports aux questions imprévues", "Des sessions qui expirent", "Un panier d'achat par client, lu en entier", "Des compteurs lus par clé"], why: "Sans clé, chaque question est un Scan. On exporte plutôt vers S3 et Athena." },
+      { q: "La table a pour clé (MedecinID, DateHeure). Comment servir l'historique d'un patient ?", c: ["Avec un index global sur PatientID", "Avec un index local sur PatientID", "Avec un filtre sur PatientID", "Avec un GetItem sur PatientID"], why: "Il faut une autre clé de **partition** : seul un index global le permet." },
+    ],
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

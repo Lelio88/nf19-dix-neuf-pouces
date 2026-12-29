@@ -1,0 +1,136 @@
+/** systeme-b.js — Chapitres CM03 et TP03 : fichiers et droits, processus, comptes. Forme : voir systeme-a.js. */
+(function (root) {
+  'use strict';
+  const NF = (root.NF19 = root.NF19 || {});
+  const add = (...chapters) => { NF.cours = (NF.cours || []).concat(chapters); };
+
+  add({
+    id: 'fichiers', fam: 'systeme', title: "Fichiers, droits et inodes", src: 'CM03',
+    lead: "Un nom, un inode, des droits. Trois idées qui expliquent toutes les questions pièges.",
+    blocks: [
+      { t: 'p', s: "Un fichier = un contenu + des métadonnées, rangées dans un **inode** : type, propriétaire, droits, taille, compteur de liens, dates, adresses des blocs. **Le nom n'y est pas** : c'est le répertoire qui associe un nom à un inode." },
+      { t: 'table', head: ['Répertoire', 'Contenu'], rows: [['`/etc`', "Configuration"], ['`/home`, `/root`', "Répertoires personnels"], ['`/var`', "Données qui varient : journaux, sites"], ['`/usr`', "Programmes installés"], ['`/tmp`', "Temporaire"], ['`/dev`', "Périphériques vus comme des fichiers"], ['`/proc`, `/sys`', "Vues du noyau, sans fichier sur le disque"]] },
+      { t: 'p', s: "`cd` seul ramène chez soi, `cd -` au répertoire précédent. On lance `./script.sh` parce que `.` n'est pas dans `PATH`, par sécurité." },
+      { t: 'h', s: "Les droits" },
+      { t: 'table', head: ['Droit', 'Sur un fichier', 'Sur un répertoire'], rows: [['r = 4', "Lire", "Lister les noms"], ['w = 2', "Modifier", "Créer, renommer, **supprimer** des entrées"], ['x = 1', "Exécuter", "Traverser"]] },
+      { t: 'list', items: [
+        "**Une seule catégorie** s'applique : propriétaire, sinon groupe, sinon autres. Un propriétaire sans droit de lecture ne lit pas, même si son groupe le peut.",
+        "Supprimer un fichier demande `w` sur le **répertoire**, pas sur le fichier.",
+        "Usuels : 644 (fichier), 755 (programme, répertoire), 600 (privé), 400 (clé SSH).",
+        "`umask` **retire** des droits à 666 pour un fichier, à 777 pour un répertoire : 022 donne 644 et 755."] },
+      { t: 'link', href: '#calculs--umask', s: "S'exercer sur umask" },
+      { t: 'h', s: "Deux sortes de liens" },
+      { t: 'table', head: ['', 'Lien direct (`ln`)', 'Lien symbolique (`ln -s`)'], rows: [['Contient', "Rien : c'est un autre nom", "Un chemin"], ['Inode', "Le même", "Le sien"], ['Autre système de fichiers', "Non", "Oui"], ['Vers un répertoire', "Non", "Oui"], ['Si la cible est supprimée', "Les données restent", "Il pend"]] },
+      { t: 'p', s: "`rm` retire un nom (`unlink`) ; les données partent quand il ne reste ni nom **ni processus qui tient le fichier ouvert**. `mv` dans un même système de fichiers est un simple renommage ; entre deux, une copie suivie d'une suppression. `cp` crée un nouvel inode." },
+      { t: 'h', s: "Disques et systèmes de fichiers" },
+      { t: 'list', items: [
+        "FAT32 : 4 Gio au plus par fichier. ext4, XFS : journal. Btrfs, APFS : copie sur écriture.",
+        "Le **journal** protège la structure après une coupure, pas tes données effacées.",
+        "Disque plein avec de la place libre ? Regarde `df -i` : il n'y a peut-être plus d'**inodes**.",
+        "`mount` attache un système de fichiers à un répertoire ; `/etc/fstab` le rend permanent.",
+        "Trois stockages : **bloc** (EBS), **fichier** (NFS, EFS), **objet** (S3)."] },
+    ],
+    qcm: [
+      { q: "Qu'est-ce qu'un inode ne contient pas ?", c: ["Le nom du fichier", "Le propriétaire", "Le compteur de liens", "L'adresse des blocs"], why: "Le nom est dans le répertoire. C'est ce qui permet plusieurs noms pour un même inode." },
+      { q: "Un fichier appartenant à root, en 644, est dans ton répertoire personnel (755, à toi). Peux-tu le supprimer ?", c: ["Oui, car tu peux écrire dans le répertoire", "Non, car il appartient à root", "Non, car il est en lecture seule pour toi", "Oui, mais seulement avec sudo"], why: "Supprimer, c'est modifier le répertoire. Les droits du fichier ne comptent pas." },
+      { q: "Quels droits donne `chmod 640` ?", c: ["rw-r-----", "rw-r--r--", "rwxr-----", "r--rw----"], why: "6 = rw, 4 = r, 0 = rien." },
+      { q: "Avec un `umask` de 027, quels droits a un nouveau répertoire ?", c: ["750", "640", "755", "727"], why: "777 dont on retire 027 : 750. Un fichier aurait 640." },
+      { q: "Un fichier est en `----r--r--`, il t'appartient et tu es dans son groupe. Peux-tu le lire ?", c: ["Non, seule la catégorie propriétaire compte", "Oui, grâce aux droits du groupe", "Oui, grâce aux droits accordés aux autres", "Oui, un propriétaire lit toujours"], why: "Une seule catégorie s'applique. Tu peux en revanche changer ses droits avec `chmod`." },
+      { q: "Que permet le droit `x` sur un répertoire ?", c: ["Le traverser pour atteindre ce qu'il contient", "Lister les noms qu'il contient", "Exécuter tous les programmes qu'il contient", "Y créer des fichiers"], why: "`r` liste, `w` crée et supprime, `x` traverse." },
+      { q: "Que se passe-t-il ?", code: "$ touch a\n$ ln a b\n$ ln -s a c\n$ rm a\n$ cat b ; cat c", c: ["b s'affiche, c échoue", "b échoue, c s'affiche", "les deux échouent", "les deux s'affichent"], why: "b est un second nom du même inode. c contient le chemin `a`, qui n'existe plus." },
+      { q: "Quelles affirmations sur le lien direct sont justes ?", c: ["Il partage l'inode du fichier", "Il reste dans le même système de fichiers", "Il peut viser un répertoire", "Il contient le chemin de sa cible"], ok: 2, why: "Le chemin et les répertoires, c'est le lien symbolique." },
+      { q: "`df -h` montre 40 % d'espace libre, mais toute création de fichier échoue. Que vérifier ?", c: ["`df -i`, le nombre d'inodes restants", "`du -sh`, la taille des répertoires", "`umask`, les droits par défaut", "`mount`, l'option de lecture"], why: "Des millions de petits fichiers épuisent la table des inodes avant l'espace." },
+      { q: "Pourquoi faut-il taper `./script.sh` et non `script.sh` ?", c: ["Le répertoire courant n'est pas dans PATH", "Le shell exige un chemin absolu", "Le fichier n'a pas le droit x", "L'extension .sh n'est pas associée à bash"], why: "C'est voulu : un faux `ls` posé dans un répertoire ne s'exécutera pas à ta place." },
+      { q: "Quels droits SSH exige-t-il sur une clé privée ?", c: ["400", "644", "755", "777"], why: "Lisible par toi seul ; sinon `ssh` refuse de s'en servir. 600 convient aussi." },
+      { q: "Déplacer un fichier de 10 Go avec `mv` dans le même système de fichiers est instantané. Pourquoi ?", c: ["Seule l'entrée du répertoire change", "Le noyau copie en arrière-plan", "Le fichier reste en mémoire cache", "Le fichier est compressé à la volée"], why: "L'inode et les blocs ne bougent pas. Entre deux systèmes de fichiers, il y a une vraie copie." },
+      { q: "À quoi sert le journal d'ext4 ?", c: ["Garder une structure cohérente après une coupure", "Conserver l'historique des versions", "Enregistrer qui a lu chaque fichier", "Restaurer un fichier supprimé par erreur avec rm"], why: "Ce n'est ni une sauvegarde ni un audit." },
+      { q: "Quelle est la taille maximale d'un fichier en FAT32 ?", c: ["4 Gio", "2 Tio", "16 Tio", "512 Mio"], why: "D'où l'échec de copie d'une grosse vidéo sur une vieille clé." },
+      { q: "Que contient `/proc` ?", c: ["Une vue du noyau et des processus, en mémoire", "Les programmes installés par la distribution", "Les pilotes de périphériques compilés", "Les fichiers temporaires des processus"], why: "Rien sur le disque : `/proc/PID/cmdline` est fabriqué à la lecture." },
+      { q: "Associe : EBS, EFS, S3.", c: ["Bloc, fichier, objet", "Fichier, bloc, objet", "Objet, fichier, bloc", "Bloc, objet, fichier"], why: "EBS est un disque, EFS un partage NFS, S3 des objets par HTTP." },
+      { q: "Que donne la date `ctime` d'un inode ?", c: ["Le dernier changement de ses métadonnées", "La création du fichier sur le disque", "La dernière lecture de son contenu", "La dernière écriture de son contenu"], why: "atime lecture, mtime contenu, ctime métadonnées (droits, propriétaire, liens)." },
+    ],
+  });
+
+  add({
+    id: 'processus', fam: 'systeme', title: "Processus et signaux", src: 'CM03',
+    lead: "Naître, attendre, recevoir un signal, mourir. Et ce qui s'hérite.",
+    blocks: [
+      { t: 'p', s: "Un **processus** est un programme en cours d'exécution : un PID, un parent (PPID), un propriétaire, une mémoire à lui. Des **threads** d'un même processus partagent cette mémoire." },
+      { t: 'p', s: "Il naît par `fork` (le parent se copie), puis `exec` (la copie charge un autre programme). Le parent attend avec `wait`." },
+      { t: 'table', head: ['Cas', 'Ce que c\'est'], rows: [['Orphelin', "Son parent est mort : **PID 1** l'adopte. Il continue."], ['Zombie (Z)', "Il est mort, mais son parent n'a pas lu son code de retour. Il n'occupe qu'une ligne de la table."], ['Démon', "Il tourne sans terminal, en général géré par **systemd**."]] },
+      { t: 'p', s: "États de `ps` : **R** en exécution ou prêt, **S** endormi, **D** attente disque (non interruptible), **T** suspendu, **Z** zombie." },
+      { t: 'h', s: "Les signaux" },
+      { t: 'table', head: ['Signal', 'N°', 'Effet'], rows: [['SIGHUP', '1', "Terminal fermé ; souvent « relis ta configuration »"], ['SIGINT', '2', "Ctrl+C"], ['SIGKILL', '9', "Mort immédiate, **non interceptable**"], ['SIGTERM', '15', "« Termine-toi », le signal par défaut de `kill`"], ['SIGSTOP', '19', "Suspension, **non interceptable**"], ['SIGTSTP', '20', "Ctrl+Z"], ['SIGCONT', '18', "Reprise"]] },
+      { t: 'p', s: "`docker stop` applique la bonne politesse : SIGTERM, dix secondes, puis SIGKILL. `kill -9` d'emblée empêche le programme de fermer ses fichiers." },
+      { t: 'h', s: "Premier plan, arrière-plan, services" },
+      { t: 'code', s: "commande &        # en arrière-plan ; son PID est dans $!\njobs ; fg ; bg    # lister, ramener devant, relancer derrière\nnohup commande &  # survit à la fermeture du terminal\n\nsystemctl enable --now httpd   # démarrer maintenant ET à chaque démarrage\njournalctl -u httpd            # lire ses journaux" },
+      { t: 'h', s: "Ce qui s'hérite" },
+      { t: 'p', s: "L'enfant reçoit une **copie** de l'environnement exporté. **Rien ne remonte** au parent. C'est pourquoi `cd` est interne, et pourquoi on utilise `source` pour qu'un script modifie le shell courant." },
+      { t: 'trap', s: "Un journal effacé mais encore ouvert par Apache continue d'occuper le disque : `df` ne bouge pas. On le trouve avec `lsof +L1`, on libère en redémarrant le service." },
+    ],
+    qcm: [
+      { q: "Quel signal `kill 1234` envoie-t-il ?", c: ["SIGTERM (15)", "SIGKILL (9)", "SIGINT (2)", "SIGHUP (1)"], why: "Le défaut est poli : le programme peut nettoyer avant de partir." },
+      { q: "Quels signaux un programme ne peut-il pas intercepter ?", c: ["SIGKILL", "SIGSTOP", "SIGTERM", "SIGINT"], ok: 2, why: "Le noyau agit sans demander l'avis du programme." },
+      { q: "Qu'est-ce qu'un processus zombie ?", c: ["Un processus terminé dont le parent n'a pas lu le code", "Un processus dont le parent est mort avant lui", "Un processus bloqué en attente d'une réponse du disque", "Un démon lancé sans terminal"], why: "Un parent mort fait un **orphelin**, adopté par PID 1." },
+      { q: "Comment éliminer un zombie ?", c: ["Agir sur son parent, qui doit lire son code", "Lui envoyer SIGKILL avec les droits de root", "Lui envoyer SIGCONT", "Vider la mémoire cache"], why: "Il est déjà mort : aucun signal ne l'atteint. Si le parent meurt, PID 1 fait le ménage." },
+      { q: "Quelle suite d'appels lance un programme depuis bash ?", c: ["fork, exec, wait", "exec, fork, exit", "open, read, exec", "wait, fork, kill"], why: "Le shell se copie, la copie charge le programme, le shell attend." },
+      { q: "Qu'affiche ce code ?", code: "$ x=1\n$ bash -c 'x=2'\n$ echo $x", c: ["1", "2", "une ligne vide", "12"], why: "Le second bash est un enfant : rien ne remonte au parent." },
+      { q: "Et ici, sans `export` ?", code: "$ x=1\n$ bash -c 'echo \"[$x]\"'", c: ["[]", "[1]", "[$x]", "[x]"], why: "Seules les variables exportées sont copiées dans l'enfant." },
+      { q: "Que fait `systemctl enable --now httpd` ?", c: ["Démarre Apache maintenant et à chaque démarrage", "Démarre Apache maintenant, une seule fois", "Inscrit Apache au démarrage, sans le lancer tout de suite", "Installe Apache puis le configure"], why: "`enable` inscrit au démarrage, `--now` lance tout de suite, `start` seul ne survit pas au redémarrage." },
+      { q: "On supprime un journal de 20 Go, mais `df` n'a pas bougé. Pourquoi ?", c: ["Un processus garde le fichier ouvert", "`df` n'est mis à jour qu'au redémarrage", "Le journal d'ext4 conserve une copie", "Le fichier est dans la corbeille"], why: "`lsof +L1` montre ces fichiers sans nom. Redémarrer le service libère l'espace." },
+      { q: "Que devient un processus dont le parent se termine ?", c: ["Il est adopté par le processus de PID 1", "Il est tué par le noyau", "Il devient zombie jusqu'au redémarrage", "Il est suspendu"], why: "C'est ainsi que survit une commande lancée avec `nohup`." },
+      { q: "Que fait Ctrl+Z dans un terminal ?", c: ["Suspend le processus au premier plan", "Termine le processus au premier plan", "Annule la dernière commande", "Ferme la session"], why: "SIGTSTP. On reprend avec `fg` ou `bg`. Ctrl+C envoie SIGINT." },
+      { q: "Quelle différence entre un thread et un processus ?", c: ["Les threads d'un processus partagent sa mémoire", "Les processus partagent leur mémoire par défaut", "Un thread a son propre utilisateur", "Un processus ne s'exécute que sur un cœur"], why: "D'où des échanges rapides, et des conflits d'accès possibles." },
+      { q: "Pourquoi ne pas passer un mot de passe en argument de commande ?", c: ["Tout utilisateur peut le lire avec `ps`", "Le noyau limite la taille des arguments", "Il est envoyé sur le réseau", "Le shell le modifie avant l'exécution"], why: "`/proc/PID/cmdline` est lisible par tous." },
+      { q: "Quel état de `ps` signale une attente disque que même SIGKILL n'interrompt pas tout de suite ?", c: ["D", "S", "T", "Z"], why: "D comme *disk sleep*. S est un sommeil ordinaire, T une suspension." },
+    ],
+  });
+
+  add({
+    id: 'comptes', fam: 'systeme', title: "Utilisateurs et groupes", src: 'Cours administration, TP03',
+    lead: "Quatre fichiers, six commandes. C'est ce chapitre que le quiz TP03 interroge.",
+    blocks: [
+      { t: 'p', s: "**Identifier**, c'est savoir qui se présente (le login). **Authentifier**, c'est en obtenir la preuve (le mot de passe). Le système, lui, ne retient que des nombres : ce sont l'**UID** et le **GID** qui sont écrits dans les inodes et la table des processus." },
+      { t: 'table', head: ['Fichier', 'Lisible par', 'Champs'], rows: [
+        ['`/etc/passwd`', "Tous", "7 : login, x, UID, GID principal, commentaire, répertoire, shell"],
+        ['`/etc/shadow`', "root", "9 : login, mot de passe haché, dates et durées de validité"],
+        ['`/etc/group`', "Tous", "4 : nom, mot de passe, GID, membres **secondaires**"],
+        ['`/etc/gshadow`', "root", "4 : nom, mot de passe haché, administrateurs, membres"]] },
+      { t: 'code', s: "robert:x:1010:100:Compte de Robert:/home/robert:/bin/bash" },
+      { t: 'list', items: [
+        "root a l'UID **0**. Les UID bas sont réservés au système ; `UID_MIN` et `GID_MIN` se règlent dans `/etc/login.defs`.",
+        "Le groupe **principal** est donné aux fichiers créés. Les groupes **secondaires** ajoutent leurs droits.",
+        "Un groupe ne contient pas d'autre groupe. `newgrp` change temporairement de groupe principal.",
+        "`id` affiche UID, GID et groupes."] },
+      { t: 'h', s: "Les commandes" },
+      { t: 'table', head: ['Commande', 'Effet'], rows: [
+        ['`useradd -m -g grp1 -G grp2 -s /bin/bash lea`', "Crée le compte, son répertoire (`-m`, copie de `/etc/skel`), son groupe principal et ses groupes secondaires. **Sans mot de passe**."],
+        ['`passwd lea`', "Donne un mot de passe. `-l` verrouille, `-u` déverrouille."],
+        ['`usermod`', "Modifie : `-L` et `-U` (verrou), `-l` (login), `-u` (UID), `-d` avec `-m` (déplacer le répertoire)"],
+        ['`userdel lea`', "Supprime le compte, **garde** le répertoire. Avec `-r`, le supprime aussi."],
+        ['`groupadd -g 1523 grp3`', "Crée un groupe avec ce GID"],
+        ['`groupdel grp3`', "Refusé si le groupe est le groupe **principal** d'un utilisateur"],
+        ['`gpasswd -a lea grp3`', "Ajoute un membre au groupe"]] },
+      { t: 'p', s: "Après `userdel`, les fichiers restants appartiennent à un **UID sans nom**. On les retrouve avec `find / -nouser -o -nogroup`. Un nouveau compte qui recevrait cet UID en hériterait." },
+      { t: 'p', s: "`su lea` change d'identité en gardant l'environnement ; `su - lea` charge celui de lea. **PAM** impose la qualité des mots de passe aux utilisateurs ; root peut passer outre." },
+    ],
+    qcm: [
+      { q: "Combien de champs a une ligne de `/etc/passwd` ?", c: ["7", "4", "9", "5"], why: "9 pour `/etc/shadow`, 4 pour `/etc/group`." },
+      { q: "Où sont stockés les mots de passe hachés sur un Linux actuel ?", c: ["/etc/shadow", "/etc/passwd", "/etc/login.defs", "/etc/group"], why: "`/etc/passwd` est lisible par tous et ne garde qu'un `x`." },
+      { q: "Quels sont l'UID et le GID de root ?", c: ["0 et 0", "1 et 1", "0 et 100", "1000 et 1000"], why: "`root:x:0:0:root:/root:/bin/bash`.", moodle: true },
+      { q: "Dans quel fichier règle-t-on l'UID minimal des nouveaux comptes ?", c: ["/etc/login.defs", "/etc/skel", "/etc/passwd", "/etc/default/grub"], why: "Paramètres `UID_MIN` et `GID_MIN`.", moodle: true },
+      { q: "`groupdel grp3` échoue. Quelle est la raison la plus probable ?", c: ["grp3 est le groupe principal d'un utilisateur", "grp3 contient encore des membres secondaires", "Des fichiers appartiennent encore à grp3", "grp3 a un GID inférieur à 2000"], why: "Il faut d'abord supprimer cet utilisateur ou changer son groupe principal.", moodle: true },
+      { q: "Après `userdel util3`, à qui appartient `/home/util3` ?", c: ["À l'UID 2002, qui n'a plus de nom", "À root", "Au premier utilisateur créé sur la machine", "À personne, il est supprimé"], why: "L'inode garde le nombre. `ls -l` l'affiche faute de nom dans `/etc/passwd`.", moodle: true },
+      { q: "Quelle commande retrouve les fichiers sans propriétaire connu ?", c: ["find / -nouser", "find / -user root", "ls -l --orphan", "grep nouser /etc/passwd"], why: "`-nogroup` fait de même pour les groupes.", moodle: true },
+      { q: "On crée un compte avec `useradd -m util1`, puis on tente de se connecter. Que se passe-t-il ?", c: ["La connexion est refusée, faute de mot de passe", "La connexion réussit sans mot de passe", "Le mot de passe est util1", "Le système demande d'en choisir un à la connexion"], why: "`useradd` n'en crée pas : il faut `passwd util1`.", moodle: true },
+      { q: "Que change le tiret dans `su - util2` ?", c: ["Il charge l'environnement complet de util2", "Il évite de demander le mot de passe", "Il donne les droits de root", "Il ouvre un nouveau terminal virtuel pour util2"], why: "Sans tiret, on garde les variables et le répertoire courant.", moodle: true },
+      { q: "Comment bloquer un compte sans perdre son mot de passe ?", c: ["passwd -l util1", "passwd -d util1", "userdel util1", "chmod 000 /home/util1"], why: "`-u` le débloque. `-d` effacerait le mot de passe.", moodle: true },
+      { q: "Un utilisateur choisit `azertyuiop` et le système refuse. Qui impose cette règle ?", c: ["PAM", "systemd", "umask", "/etc/skel"], why: "PAM vérifie longueur, dictionnaire et ressemblance avec le login. root peut passer outre.", moodle: true },
+      { q: "Que contient le quatrième champ de `/etc/group` ?", c: ["Les membres dont c'est un groupe secondaire", "Tous les membres du groupe, sans exception", "L'administrateur du groupe", "Le GID du groupe"], why: "Un utilisateur dont c'est le groupe principal n'y figure pas forcément." },
+      { q: "À quoi sert `/etc/skel` ?", c: ["À fournir le contenu initial des nouveaux répertoires personnels", "À sauvegarder les comptes supprimés", "À lister les shells autorisés", "À conserver les anciens mots de passe pour en interdire la réutilisation"], why: "Copié par `useradd -m`." },
+      { q: "Tim a pour groupe principal `users` et pour groupe secondaire `video`. Quel est le groupe d'un fichier qu'il crée ?", c: ["users", "video", "Tim", "users et video"], why: "Un fichier n'a qu'un groupe : le groupe principal du créateur. `newgrp video` le changerait." },
+      { q: "Que fait `usermod -u 3000 lea` pour les fichiers de lea ?", c: ["Il change le propriétaire de ceux de son répertoire personnel", "Il change le propriétaire de tous ses fichiers, partout", "Il ne touche à aucun fichier", "Il les supprime"], why: "Ailleurs sur le disque, les fichiers gardent l'ancien UID : à corriger avec `find` et `chown`." },
+      { q: "`userdel bean` sans option :", c: ["garde le répertoire personnel", "supprime le répertoire personnel", "supprime tous les fichiers de bean", "verrouille le compte seulement"], why: "Il faut `-r` pour supprimer le répertoire, et rien n'est cherché ailleurs." },
+    ],
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

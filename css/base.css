@@ -1,0 +1,135 @@
+/*
+ * base.css — Jetons de couleur, typographie et composants communs.
+ * Identité : une baie de serveurs. Tôle gris clair, ruban d'étiqueteuse jaune, une
+ * couleur de câble par partie du cours. Le vert et le rouge ne servent qu'à dire juste ou faux.
+ */
+:root {
+  --tole: #d5d8d5;
+  --panneau: #f6f7f5;
+  --creux: #e6e9e6;
+  --ligne: #a9afab;
+  --encre: #1c2124;
+  --encre-2: #4a5357;
+  --chassis: #262b2e;
+  --chassis-2: #363d41;
+  --chassis-txt: #eef0ee;
+  --ruban: #ffd21a;
+  --ruban-txt: #16181a;
+  --c-systeme: #1a5aa8;
+  --c-virtuel: #7a3aa6;
+  --c-cloud: #a34700;
+  --c-donnees: #a8246a;
+  --ok: #0f6b3f;
+  --ko: #b3231b;
+  --ok-fond: #dff1e6;
+  --ko-fond: #fae3e0;
+  --cable: var(--encre);
+  --titre: "Archivo", "Bahnschrift", "Arial", sans-serif;
+  --texte: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  color-scheme: light;
+}
+[data-theme="nuit"] {
+  --tole: #14181a;
+  --panneau: #1f2528;
+  --creux: #181d20;
+  --ligne: #4a5459;
+  --encre: #eceeec;
+  --encre-2: #b0b8b8;
+  --chassis: #0b0d0e;
+  --chassis-2: #23292c;
+  --c-systeme: #86b8ff;
+  --c-virtuel: #cfa0f2;
+  --c-cloud: #ffae6b;
+  --c-donnees: #ff9ac8;
+  --ok: #74d9a0;
+  --ko: #ff9c92;
+  --ok-fond: #16332a;
+  --ko-fond: #3d211f;
+  color-scheme: dark;
+}
+.fam-systeme { --cable: var(--c-systeme); }
+.fam-virtuel { --cable: var(--c-virtuel); }
+.fam-cloud { --cable: var(--c-cloud); }
+.fam-donnees { --cable: var(--c-donnees); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4rem; }
+body { margin: 0; background: var(--tole); color: var(--encre); font: 400 1.0625rem/1.6 var(--texte); }
+main { max-width: 62rem; margin: 0 auto; padding: clamp(1.25rem, 4vw, 2.75rem) clamp(1rem, 4vw, 2rem) 4rem; outline: none; }
+h1, h2, h3 { font-family: var(--titre); font-stretch: 115%; line-height: 1.15; text-wrap: balance; }
+h1 { font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.75rem); font-weight: 750; letter-spacing: -0.015em; margin: 0 0 0.5rem; }
+h2 { font-size: 1.375rem; font-weight: 700; margin: 2.25rem 0 0.75rem; }
+h3 { font-size: 1.0625rem; font-weight: 650; margin: 1.5rem 0 0.5rem; }
+p { margin: 0 0 1rem; max-width: 68ch; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--c-systeme); outline-offset: 2px; }
+#vue:focus-visible { outline: none; }
+code, pre, kbd { font-variant-ligatures: none; }
+code { font: 0.9em var(--mono); font-variant-ligatures: none; background: var(--creux); padding: 0.1em 0.3em; border-radius: 3px; overflow-wrap: anywhere; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--ruban); color: var(--ruban-txt); padding: 0.5rem 1rem; z-index: 9; }
+.skip:focus { top: 0.5rem; }
+
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 0.25rem 1.25rem; padding: 0.5rem clamp(1rem, 4vw, 2rem); background: var(--chassis); color: var(--chassis-txt); }
+.brand { font: 750 1rem/1 var(--titre); font-stretch: 115%; background: var(--ruban); color: var(--ruban-txt); padding: 0.45rem 0.6rem; border-radius: 2px; text-decoration: none; }
+.nav { display: flex; gap: 0.25rem; overflow-x: auto; flex: 1; scrollbar-width: none; }
+.nav a { padding: 0.55rem 0.7rem; text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+.nav a:hover { border-color: #8c9599; }
+.nav a[aria-current] { border-color: var(--ruban); }
+.bar :focus-visible { outline-color: var(--ruban); outline-offset: -3px; }
+
+.btn { display: inline-block; font: 700 1rem/1.3 var(--texte); padding: 0.7rem 1.1rem; min-height: 2.75rem; border: 1px solid var(--encre-2); border-radius: 4px; background: var(--panneau); color: var(--encre); text-decoration: none; cursor: pointer; }
+.btn:hover:not(:disabled) { border-color: var(--encre); background: var(--creux); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-main { background: var(--encre); color: var(--panneau); border-color: var(--encre); }
+.btn-main:hover:not(:disabled) { background: var(--chassis-2); color: var(--chassis-txt); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.linkish { background: none; border: 0; color: inherit; font: inherit; padding: 0.5rem 0.25rem; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; white-space: nowrap; }
+.field { font: 1rem/1.5 var(--texte); padding: 0.6rem 0.7rem; min-height: 2.75rem; border: 1px solid var(--encre-2); border-radius: 4px; background: var(--panneau); color: var(--encre); max-width: 100%; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 1.5rem 0; }
+
+.page-head { margin-bottom: 1.75rem; }
+.lead { font-size: 1.1875rem; color: var(--encre-2); margin: 0; }
+.back { display: inline-block; padding: 0.4rem 0; margin-bottom: 0.4rem; }
+.small, .src { font-size: 0.9375rem; color: var(--encre-2); }
+.bullets { padding-left: 1.2rem; margin: 0 0 1rem; max-width: 68ch; }
+.bullets li { margin-bottom: 0.5rem; }
+.bullets li::marker { color: var(--cable); }
+
+.note { background: var(--creux); border: 1px solid var(--ligne); border-radius: 4px; padding: 0.9rem 1.1rem; margin: 1.25rem 0; max-width: 72ch; }
+.note p { margin: 0.35rem 0 0; }
+.note-label { font-family: var(--titre); }
+.note-trap .note-label { background: var(--ruban); color: var(--ruban-txt); padding: 0.15rem 0.45rem; border-radius: 2px; }
+.note-ok { background: var(--ok-fond); border-color: var(--ok); }
+.note-ok .note-label { color: var(--ok); }
+.note-ko { background: var(--ko-fond); border-color: var(--ko); }
+.note-ko .note-label { color: var(--ko); }
+
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.5rem; border: 1px solid var(--ligne); border-radius: 4px; background: var(--panneau); }
+table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.45; }
+th, td { text-align: left; vertical-align: top; padding: 0.6rem 0.85rem; border-bottom: 1px solid var(--ligne); min-width: 7rem; }
+th { font: 650 0.9375rem/1.3 var(--titre); background: var(--creux); }
+tr:last-child td { border-bottom: 0; }
+.code { font: 0.9375rem/1.6 var(--mono); font-variant-ligatures: none; background: var(--chassis); color: #e8ebe8; padding: 1rem 1.1rem; border-radius: 4px; overflow-x: auto; margin: 1rem 0 1.5rem; }
+.code .cm { color: #a3adb1; }
+.code .st { color: #ffdc5c; }
+.code .va { color: #9ccbff; }
+
+.led { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid #87928f; background: transparent; }
+.led.ratee { border: 2.5px solid #ff6a5e; }
+.led.fragile { border-color: #ffc23d; background: linear-gradient(0deg, #ffc23d 50%, transparent 50%); }
+.led.acquise { border-color: #35d07f; background: #35d07f; }
+.leds { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+
+@media (max-width: 44rem) {
+  .bar { flex-wrap: wrap; }
+  .nav { order: 3; flex-basis: 100%; }
+  .bar .linkish { margin-left: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform 120ms ease-out; }
+  .feedback { animation: pose 220ms cubic-bezier(0.16, 1, 0.3, 1); }
+  @keyframes pose { from { opacity: 0; transform: translateY(6px); } }
+}
